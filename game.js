@@ -2,7 +2,8 @@
 import { createWorld } from './js/world.js';
 import { DIRS, DIRS8, OPPOSITE, PARTS, canGo, faceVec, cardinal } from './js/maze.js';
 import { createAudio } from './js/audio.js';
-import { drawEnemy, drawBodyFx, drawGoblin, bodyParticle } from './js/sprites.js';
+import { drawCrown, drawEnemy, drawBodyFx, drawGoblin, bodyParticle } from './js/sprites.js';
+import { createBosses } from './js/bosses.js';
 import { createCompanions } from './js/companions.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
 
@@ -10,6 +11,8 @@ const load = f => fetch('data/' + f).then(r => r.json());
 const [tunables, rooms, biomes, perkRows, enemyRows, charRows, mutRows] = await Promise.all([load('tunables.json'), load('rooms.json'), load('biomes.json'), load('perks.json'), load('enemies.json'), load('characters.json'), load('mutators.json')]);
 const perkById = Object.fromEntries(perkRows.map(p => [p.id, p]));
 const bodyRows = await load('bodies.json');
+const bossRows = await load('bosses.json');
+const bossById = Object.fromEntries(bossRows.map(b => [b.id, b]));
 const bodyById = Object.fromEntries(bodyRows.map(b => [b.id, b]));
 const enemyById = Object.fromEntries(enemyRows.map(e => [e.id, e]));
 
@@ -27,7 +30,7 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
 // Meta progression, saved between runs
-const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
+const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0, bosses: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
 const saveMeta = () => localStorage.setItem('gobz:meta', JSON.stringify(meta));
 const unlocked = c => !c.unlock || (c.unlock.depth && meta.bestDepth >= c.unlock.depth) || (c.unlock.kills && meta.totalKills >= c.unlock.kills);
 const unlockText = c => c.unlock.depth ? `Reach depth ${c.unlock.depth}` : `${c.unlock.kills} kills in total`;
@@ -73,7 +76,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
-  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
+  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, boss: null, bolts: [], hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
@@ -165,6 +168,7 @@ function giveBody(e, body) {
 const NO_WALLS = { isWall: () => false }; // what a Spectre sees
 // What an enemy acts like right now: its own row, unless a mutator or a camping player overrides it.
 function mindOf(e) {
+  if (e.boss) return e.row;
   if (e.late && game.stillT > tunables.spawnStillAfter) return { ...e.row, behaviour: 'chase', sight: tunables.huntSight };
   return game.mutator?.behaviour ? { ...e.row, behaviour: game.mutator.behaviour, sight: game.mutator.sight ?? e.row.sight } : e.row;
 }
@@ -176,14 +180,48 @@ function updateSpawns(dt, pp) {
   if (game.spawnT > 0) return;
   game.spawnT = Math.max(tunables.spawnEveryMin, tunables.spawnEvery - tunables.spawnDepthCut * game.depth);
   if (game.enemies.filter(e => Math.hypot(e.x - pp.x, e.y - pp.y) < tunables.activeTiles).length >= tunables.spawnMax) return;
-  const cx = Math.floor(pp.x / 7), cy = Math.floor(pp.y / 7), rnd = n => Math.floor(Math.random() * n);
-  for (let tries = 0; tries < 30; tries++) {
-    const c = game.world.chunk(cx + rnd(5) - 2, cy + rnd(5) - 2), t = c.floor[rnd(c.floor.length)], d = Math.hypot(t.x - pp.x, t.y - pp.y);
-    if (d < tunables.spawnMinDist || d > tunables.spawnMaxDist) continue;
-    const e = spawnOne(t, c); e.late = true; burst(t.x, t.y, e.row.color, 14); ring(t.x, t.y, 0.9);
-    return;
-  }
+  const spot = tileNear(pp, tunables.spawnMinDist, tunables.spawnMaxDist);
+  if (!spot) return;
+  const { t, c } = spot, e = spawnOne(t, c); e.late = true; burst(t.x, t.y, e.row.color, 14); ring(t.x, t.y, 0.9);
 }
+function tileNear(pp, min, max) { // a random floor tile between min and max tiles away
+  const cx = Math.floor(pp.x / 7), cy = Math.floor(pp.y / 7), reach = Math.ceil(max / 7), rnd = n => Math.floor(Math.random() * n);
+  for (let tries = 0; tries < 60; tries++) {
+    const c = game.world.chunk(cx + rnd(reach * 2 + 1) - reach, cy + rnd(reach * 2 + 1) - reach), t = c.floor[rnd(c.floor.length)], d = Math.hypot(t.x - pp.x, t.y - pp.y);
+    if (d >= min && d <= max) return { t, c };
+  }
+  return null;
+}
+// --- bosses: the boss of the biome you just finished wakes as you enter the next one --------
+function wakeBoss(depth) {
+  if (game.boss || !depth || depth % tunables.biomeSpan) return;
+  const span = depth / tunables.biomeSpan - 1, b = bossById[biomes[span % biomes.length].boss], spot = tileNear(actorPos(game.player), 8, 13);
+  if (!b || !spot) return;
+  const e = makeActor(spot.t, 'down'), hp = Math.round(b.hp * (1 + tunables.bossHpPerLoop * Math.floor(span / biomes.length)));
+  Object.assign(e, { boss: b, row: { id: b.sprite, name: b.name, color: b.color, behaviour: 'chase', sight: 999, hp }, hp, home: spot.c.floor, hitCd: 0, chunk: 'boss', speed: b.speed, atk: 2, turn: 0 });
+  e.choose = enemyChooser(game.world, () => e.row, playerInfo);
+  game.enemies.push(e); game.boss = e;
+  discover('boss:' + b.id, b.name); toast(`${b.name} is awake! Beat it to heal fully, or run.`); audio.sfx('boss'); audio.setIntensity(3); burst(e.x, e.y, b.color, 40, true);
+}
+function dropBoss(text) { // it died or lost you
+  game.boss = null; audio.setIntensity(game.depth); toast(text); hudKey = '';
+}
+const bosses = createBosses({
+  game, tunables, addHazard, sfx: n => audio.sfx(n),
+  spawnMinion: (e, dir) => miniOf(enemyById[e.boss.summon], e, dir),
+  hitBolt: b => {
+    const at = { x: b.x, y: b.y, dir: 'up', t: 0 };
+    if (stat('guardOn') > 0 && inFront(at, stat('guardArc')) || stat('shellOn') > 0 && !inFront(at, tunables.shellArc)) { audio.sfx('hit'); return false; }
+    return hitPlayer();
+  },
+});
+function miniOf(row, e, dir) { // a small one-hit copy, from Splitters and bosses
+  const m = makeActor({ x: e.x, y: e.y }, dir);
+  Object.assign(m, { row: { ...row, name: 'Mini ' + row.name, hp: 1 }, hp: 1, hitCd: 0.6, chunk: e.chunk, home: e.home, speed: row === enemyById.slime ? 5.2 : row.speed * 0.8, mini: true });
+  m.choose = enemyChooser(game.world, () => mindOf(m), playerInfo);
+  game.enemies.push(m);
+}
+const girth = e => (e.boss ? 0.5 : 0); // bosses are easier to hit
 function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome, maybe with a body ability
   const pool = c.biome.enemies, row = enemyById[pool[Math.floor(rnd() * pool.length)]];
   const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
@@ -269,7 +307,7 @@ function swing(pp) { // Sword: high damage along up to swordLen tiles straight a
   while (len < stat('swordLen') && !game.world.isWall(Math.round(pp.x + fx * (len + 0.5)), Math.round(pp.y + fy * (len + 0.5)))) len += 0.5;
   for (const e of [...game.enemies]) {
     const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
-    if (along >= -0.2 && along <= len + 0.3 && side <= 0.6) damageEnemy(e, stat('swordDamage'));
+    if (along >= -0.2 && along <= len + 0.3 + girth(e) && side <= 0.6 + girth(e)) damageEnemy(e, stat('swordDamage'));
   }
   game.swings.push({ x: pp.x, y: pp.y, fx, fy, len, life: 0.22 });
   game.shootCd = stat('swordCd'); game.fireTap = false; audio.sfx('dash'); game.shake = Math.max(game.shake, 0.06);
@@ -281,7 +319,7 @@ function updateLance(dt, pp) { // Lance: a spear one tile ahead; hits scale with
   for (const e of [...game.enemies]) {
     if (e.lanceCd > 0) continue;
     const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
-    if (along >= 0 && along <= len + 0.3 && side <= 0.5) { e.lanceCd = tunables.hitCooldown; damageEnemy(e, dmg); game.shake = Math.max(game.shake, 0.05); }
+    if (along >= 0 && along <= len + 0.3 + girth(e) && side <= 0.5 + girth(e)) { e.lanceCd = tunables.hitCooldown; damageEnemy(e, dmg); game.shake = Math.max(game.shake, 0.05); }
   }
 }
 function startLeap() { // Leap body: fly over the next 1-2 tiles, whatever they are, and land on floor
@@ -339,7 +377,7 @@ function updateWeapons(dt, pp) {
     if (!dead) for (const e of [...game.enemies]) {
       if (s.hit.has(e)) continue;
       const ep = actorPos(e);
-      if (Math.hypot(ep.x - s.x, ep.y - s.y) < 0.55) {
+      if (Math.hypot(ep.x - s.x, ep.y - s.y) < 0.55 + girth(e)) {
         s.hit.add(e); damageEnemy(e, s.dmg);
         if (stat('shotShock') > 0) { ring(s.x, s.y, 1.4); for (const o of [...game.enemies]) if (o !== e && Math.hypot(o.x - s.x, o.y - s.y) <= 1.4) damageEnemy(o, stat('shotShock')); }
         if (s.pierce-- <= 0) { dead = true; break; }
@@ -361,16 +399,15 @@ function updateWeapons(dt, pp) {
 function killEnemy(i, ep) {
   const e = game.enemies[i];
   game.enemies.splice(i, 1);
-  if (e.body?.id === 'splitter') for (const dir of ['left', 'right']) {
-    const m = makeActor({ x: e.x, y: e.y }, dir);
-    Object.assign(m, { row: { ...enemyById.slime, name: 'Mini Slime', hp: 1 }, hp: 1, hitCd: 0.6, chunk: e.chunk, home: e.home, speed: 5.2, mini: true });
-    m.choose = enemyChooser(game.world, m.row, playerInfo);
-    game.enemies.push(m);
-  }
+  if (e.body?.id === 'splitter') for (const dir of ['left', 'right']) miniOf(enemyById.slime, e, dir);
   const pop = [e.body, game.mutator].find(q => q?.popRadius);
   if (pop) addHazard(ep.x, ep.y, pop.popRadius, pop.popFuse, e.row.color);
   burst(ep.x, ep.y, e.row.color, 34, true); ring(ep.x, ep.y, 1.1); game.shake = Math.max(game.shake, 0.08);
   const rf = stat('killRefund'); game.dashCd -= rf; game.shootCd -= rf; game.blastCd -= rf;
+  if (e.boss) { // the main way to heal
+    game.hp = Math.min(stat('maxHp'), game.hp + Math.ceil(stat('maxHp') * tunables.bossHeal)); game.score += tunables.bossScore * mut('scoreMul'); game.xp += tunables.bossXp; game.rerolls++; meta.bosses++;
+    dropBoss(`${e.row.name} beaten! Healed, +1 reroll.`); audio.sfx('win'); burst(ep.x, ep.y, '#f43f5e', 60, true); game.shake = 0.3;
+  }
   game.kills++; game.score += tunables.killScore * mut('scoreMul'); game.xp += tunables.killXp;
   hud();
 }
@@ -423,6 +460,7 @@ function stat(name) {
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
 game.characters = charRows; game.setCharacter = id => { charId = id; };
 game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows; game.mutPrefs = mutPrefs; game.rollMutator = rollMutator;
+game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -543,7 +581,7 @@ const companions = createCompanions({ game, stat, tunables, damageEnemy: (e, n) 
 let hudKey = '';
 function hud() {
   const b0 = game.world && game.world.biomeAtTile(game.player.x, game.player.y);
-  const key = [game.level, Math.round(game.xp * 10), game.score, game.depth, game.perks.map(p => p.id).join(), b0 && b0.id, game.hp, game.mutator && game.mutator.id].join('|');
+  const key = [game.level, Math.round(game.xp * 10), game.score, game.depth, game.perks.map(p => p.id).join(), b0 && b0.id, game.hp, game.mutator && game.mutator.id, game.boss && game.boss.hp].join('|');
   if (key === hudKey) return;
   hudKey = key;
   for (const [id, st] of [['btnDash', 'dashOn'], ['btnBlast', 'blastOn'], ['btnLeap', 'leapOn']]) $(id).hidden = stat(st) <= 0;
@@ -557,6 +595,8 @@ function hud() {
   $('hp').textContent = maxHp > 6 ? `♥ ${Math.max(0, game.hp)}/${maxHp}` : '♥'.repeat(Math.max(0, game.hp)) + '♡'.repeat(Math.max(0, maxHp - game.hp));
   $('depth').textContent = game.depth;
   const b = game.world && game.world.biomeAtTile(game.player.x, game.player.y);
+  $('bossBar').hidden = !game.boss;
+  if (game.boss) { $('bossName').textContent = game.boss.row.name; $('bossFill').style.width = Math.max(0, game.boss.hp / game.boss.row.hp * 100) + '%'; }
   $('biome').textContent = b ? b.name + (game.mutator ? ' · ' + game.mutator.name : '') : '';
 }
 
@@ -679,7 +719,7 @@ function update(dt) {
     if (world.isSecret(p.x, p.y) && !game.secretsFound.has(p.x + ',' + p.y)) { game.secretsFound.add(p.x + ',' + p.y); toast('Secret passage!'); audio.sfx('pickup'); }
     if (world.takePip(p.x, p.y)) gainPip();
     const ring = world.ringAtTile(p.x, p.y);
-    if (ring > game.depth) { game.depth = ring; audio.setIntensity(ring); game.score += tunables.depthBonus; if (ring % tunables.biomeSpan === 0) rollMutator(); }
+    if (ring > game.depth) { game.depth = ring; audio.setIntensity(game.boss ? 3 : ring); game.score += tunables.depthBonus; if (ring % tunables.biomeSpan === 0) { rollMutator(); wakeBoss(ring); } }
     world.around(p.x, p.y, tunables.loadRadius, tunables.keepRadius);
     biomeMusic(world.biomeAtTile(p.x, p.y));
     hud();
@@ -707,7 +747,7 @@ function update(dt) {
   game.invuln = Math.max(0, game.invuln - dt);
   for (const e of game.enemies) {
     if (Math.hypot(e.x - player.x, e.y - player.y) > tunables.activeTiles) continue;
-    let sp = e.speed;
+    let sp = e.speed * (e.boss ? bosses.think(e, dt, pp) : 1);
     if (e.body?.id === 'charger') sp *= e.straight >= 3 ? tunables.chargerFast : tunables.chargerSlow;
     if (e.body?.id === 'blinker') {
       e.blinkT -= dt;
@@ -751,12 +791,13 @@ function update(dt) {
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i], ep = actorPos(e);
     e.hitCd = Math.max(0, e.hitCd - dt);
-    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini ? 1 : Math.sqrt(mut('enemyScale'))) + (game.dashing ? stat('dashReach') : 0)) continue;
+    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini ? 1 : Math.sqrt(mut('enemyScale'))) + girth(e) + (game.dashing ? stat('dashReach') : 0)) continue;
     if (stat('spikyOn') > 0 && e.hitCd <= 0 && game.power <= 0) { // Spiky: touching hurts them
       e.hitCd = tunables.hitCooldown; e.hp -= tunables.spikeDamage; burst(ep.x, ep.y, e.row.color, 6); audio.sfx('kill');
       if (e.hp <= 0) { killEnemy(i, ep); continue; }
     }
-    if (game.power > 0) { killEnemy(i, ep); audio.sfx('kill'); } // powered up: eat them
+    if (game.power > 0 && e.boss) { if (e.hitCd <= 0) { e.hitCd = tunables.hitCooldown; damageEnemy(e, tunables.bossPowerDamage); } } // too big to eat whole
+    else if (game.power > 0) { killEnemy(i, ep); audio.sfx('kill'); } // powered up: eat them
     else if (game.dashing) { // dashing is the attack: it damages, you take nothing
       if (e.hitCd > 0) continue;
       e.hp -= stat('dashDamage'); e.hitCd = tunables.hitCooldown;
@@ -774,6 +815,8 @@ function update(dt) {
   if (!game.dashing) for (const e of game.enemies) if (e.trail?.slice(1).some(q => Math.hypot(q.x - pp.x, q.y - pp.y) < 0.45)) { if (hitPlayer()) return gameOver(); break; }
   updateHazards(dt, pp);
   if (game.screen !== 'play') return;
+  if (bosses.updateBolts(dt, pp)) return gameOver();
+  if (game.boss && Math.hypot(game.boss.x - pp.x, game.boss.y - pp.y) > tunables.bossLeash) { const b = game.boss; game.enemies = game.enemies.filter(e => e !== b); dropBoss(`${b.row.name} lost your trail.`); }
   updateWeapons(dt, pp);
   updateAmbient(dt);
   game.shake = Math.max(0, game.shake - dt); game.shootFlash = Math.max(0, (game.shootFlash || 0) - dt);
@@ -817,7 +860,7 @@ function drawLight(ox, oy, cx, cy, tt) {
   for (const e of game.enemies) {
     const ep = actorPos(e), ex = ox + (ep.x + 0.5) * cell, ey = oy + (ep.y + 0.5) * cell;
     if (ex < -cell * 4 || ey < -cell * 4 || ex > canvas.width + cell * 4 || ey > canvas.height + cell * 4) continue;
-    hole(ex, ey, cell * (e.body ? tunables.modLight : tunables.enemyLight), e.body ? 0.9 : 0.65);
+    hole(ex, ey, cell * (e.boss ? 5 : e.body ? tunables.modLight : tunables.enemyLight), e.body ? 0.9 : 0.65);
   }
   for (const s of game.shots) hole(ox + (s.x + 0.5) * cell, oy + (s.y + 0.5) * cell, cell * 1.4, 0.7);
   for (const k of game.pickups) hole(ox + (k.x + 0.5) * cell, oy + (k.y + 0.5) * cell, cell * 2, 0.8);
@@ -826,6 +869,11 @@ function drawLight(ox, oy, cx, cy, tt) {
   ctx.drawImage(lightCv, 0, 0);
 }
 
+function edgeArrow(kx, ky, color, t, size = 1) { // points from the screen edge at something out of view
+  const m = cell * 1.1 * size, ax = Math.min(canvas.width - m, Math.max(m, kx)), ay = Math.min(canvas.height - m, Math.max(m, ky));
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(ky - ay, kx - ax)); ctx.scale(size, size); ctx.fillStyle = color; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 6);
+  ctx.beginPath(); ctx.moveTo(cell * 0.5, 0); ctx.lineTo(-cell * 0.3, cell * 0.35); ctx.lineTo(-cell * 0.3, -cell * 0.35); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+}
 function draw() {
   ctx.fillStyle = tunables.background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -878,12 +926,14 @@ function draw() {
   for (const e of game.enemies) {
     const ep = actorPos(e), ex = ox + (ep.x + 0.5) * cell, ey = oy + (ep.y + 0.5) * cell;
     if (ex < -cell || ey < -cell || ex > canvas.width + cell || ey > canvas.height + cell) continue;
-    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : 0.4) * mut('enemyScale');
+    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : 0.4) * (e.boss ? e.boss.scale : mut('enemyScale'));
+    if (e.boss) { halo(e.windup > 0 ? '#ef4444' : e.row.color, ex, ey, cell * (2.4 + 0.2 * Math.sin(tt * 4))); if (e.windup > 0) ctx.translate((Math.random() - 0.5) * cell * 0.12, 0); }
     if (e.body) halo(e.row.color, ex, ey, cell * 1.3); // only modified enemies carry their own light
     if (e.trail) for (let i = e.trail.length - 1; i > 0; i--) { ctx.fillStyle = i % 2 ? e.row.color : '#f8fafc'; ctx.beginPath(); ctx.arc(ox + (e.trail[i].x + 0.5) * cell, oy + (e.trail[i].y + 0.5) * cell, cell * (0.28 - 0.025 * i), 0, 7); ctx.fill(); }
     ctx.globalAlpha = idle ? 0.6 : e.body?.phase ? 0.55 : (e.body?.id === 'blinker' && e.blinkT < 1 && Math.floor(e.blinkT * 10) % 2 ? 0.3 : 1);
     drawEnemy(ctx, e.row.id, ex, ey, r, ed, tt, e.row.color, { idle });
     if (e.body) drawBodyFx(ctx, e.body.id, ex, ey, r, ed, tt, e);
+    if (e.boss) { ctx.setTransform(1, 0, 0, 1, 0, 0); drawCrown(ctx, ex, ey - r * 0.95, r * 0.6); }
     ctx.globalAlpha = 1;
   }
   for (const q of game.parts) { const f = q.max ? Math.max(0, q.life / q.max) : Math.max(0, q.life * 2), sz = q.max ? q.size * (0.35 + 0.65 * f) : 4; ctx.globalAlpha = Math.min(1, f * 1.4); ctx.fillStyle = q.color; ctx.fillRect(ox + (q.x + 0.5) * cell - sz / 2, oy + (q.y + 0.5) * cell - sz / 2, sz, sz); }
@@ -894,13 +944,9 @@ function draw() {
     if (kx > -cell && ky > -cell && kx < canvas.width + cell && ky < canvas.height + cell) {
       halo(def.color, kx, ky, cell * (1.0 + 0.15 * Math.sin(t * 5)));
       ctx.font = `${cell * 0.8}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(def.glyph, kx, ky + cell * 0.04);
-    } else arrows.push(() => { // edge indicator
-      const m = cell * 1.1, ax = Math.min(canvas.width - m, Math.max(m, kx)), ay = Math.min(canvas.height - m, Math.max(m, ky));
-      const ang = Math.atan2(ky - ay, kx - ax);
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang); ctx.fillStyle = def.color; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 6);
-      ctx.beginPath(); ctx.moveTo(cell * 0.5, 0); ctx.lineTo(-cell * 0.3, cell * 0.35); ctx.lineTo(-cell * 0.3, -cell * 0.35); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
-    });
+    } else arrows.push(() => edgeArrow(kx, ky, def.color, t));
   }
+  if (game.boss) { const q = actorPos(game.boss), bx = ox + (q.x + 0.5) * cell, by = oy + (q.y + 0.5) * cell; if (bx < 0 || by < 0 || bx > canvas.width || by > canvas.height) arrows.push(() => edgeArrow(bx, by, '#ef4444', t, 1.5)); }
   const pp = actorPos(game.player); let cx = ox + (pp.x + 0.5) * cell, cy = oy + (pp.y + 0.5) * cell; const d = faceVec(game.player.dir);
   if (game.dashing) for (let i = 1; i <= 4; i++) {
     ctx.globalAlpha = 0.35 / i; ctx.fillStyle = tunables.dashColor;
@@ -957,6 +1003,7 @@ function draw() {
     ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(hx, hy, cell * h.r * k, 0, 7); ctx.fill();
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = Math.max(2, cell / 14); ctx.beginPath(); ctx.arc(hx, hy, cell * h.r, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
+  for (const b of game.bolts) { const bx = ox + (b.x + 0.5) * cell, by = oy + (b.y + 0.5) * cell; halo(b.color, bx, by, cell * 0.5); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(bx, by, cell * 0.17, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, cell * 0.08, 0, 7); ctx.fill(); }
   for (const f of arrows) f();
 }
 
@@ -989,9 +1036,9 @@ function card(isKnown, portrait, title, sub, text) {
   return c;
 }
 const glyph = (ch, col = '#e6ecff') => x => { x.fillStyle = col + '22'; x.beginPath(); x.arc(48, 48, 36, 0, 7); x.fill(); x.font = '44px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(ch, 48, 52); };
-const known = k => enemyById[k] || k.startsWith('body:') || k.startsWith('mut:') || k.startsWith('perk:');
+const known = k => enemyById[k] || k.startsWith('body:') || k.startsWith('boss:') || k.startsWith('mut:') || k.startsWith('perk:');
 const libPerks = perkRows.filter(p => p.offer !== false);
-const libTotal = () => enemyRows.length + bodyRows.length + mutRows.length + libPerks.length;
+const libTotal = () => enemyRows.length + bossRows.length + bodyRows.length + mutRows.length + libPerks.length;
 function openLibrary() {
   const list = $('libList'), head = t => { const h = document.createElement('h2'); h.textContent = t; return h; };
   const grid = (...items) => { const g = document.createElement('div'); g.className = 'cards'; g.append(...items); return g; };
@@ -1000,6 +1047,8 @@ function openLibrary() {
     head('Enemies'),
     grid(...enemyRows.map(e => card(seen.has(e.id), x => { drawEnemy(x, e.id, 48, 50, 30, R, 1, e.color, {}); },
       e.name, `HP ${e.hp} · speed ${e.speed} · ${e.behaviour}`, `${e.desc} <i>Lives in: ${biomes.filter(b => b.enemies.includes(e.id)).map(b => b.name).join(', ')}</i>`))),
+    head('Bosses'),
+    grid(...bossRows.map(b => card(seen.has('boss:' + b.id), x => { drawEnemy(x, b.sprite, 48, 56, 32, R, 1, b.color, {}); drawCrown(x, 48, 26, 18); }, b.name, `HP ${b.hp} · heals you fully when beaten`, `${b.desc} <i>Guards the end of ${biomes.find(q => q.boss === b.id).name}</i>`))),
     head('Bodies'),
     grid(...bodyRows.map(b => card(seen.has('body:' + b.id), x => { drawEnemy(x, 'slime', 48, 50, 24, R, 1, '#4ade80', {}); drawBodyFx(x, b.id, 48, 50, 24, R, 1, { straight: 5 }); }, b.name, 'Ability on any enemy', b.desc))),
     head('Mutators'),

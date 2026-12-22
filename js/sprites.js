@@ -73,6 +73,12 @@ export function drawEnemy(ctx, id, x, y, r, d, t, color, o = {}) {
   (SPRITES[id] || SPRITES.slime)(ctx, x, y, r, d, t, color, o);
 }
 
+export function drawCrown(ctx, x, y, w) { // marks a boss
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(x - w, y + w * 0.35);
+  for (const [px, py] of [[-1.1, -0.6], [-0.5, -0.1], [0, -0.85], [0.5, -0.1], [1.1, -0.6], [1, 0.35]]) ctx.lineTo(x + px * w, y + py * w);
+  ctx.fill(); ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x, y + w * 0.05, w * 0.16, 0, TAU); ctx.fill();
+}
+
 // Extra graphics shown on enemies with a body ability, so specials are easy to spot.
 export function drawBodyFx(ctx, body, x, y, r, d, t, e) {
   if (body === 'spiky') {

@@ -1,0 +1,6 @@
+[
+  { "id": "kingslime", "name": "King Slime",     "sprite": "slime", "color": "#22c55e", "hp": 8,  "speed": 6,   "scale": 2.1, "every": 4,   "attacks": ["slam", "summon"], "summon": "slime", "desc": "Drops its weight on marked circles and sheds small slimes." },
+  { "id": "boneduke",  "name": "The Bone Duke",  "sprite": "skull", "color": "#f1f5f9", "hp": 12, "speed": 7,   "scale": 1.9, "every": 3.6, "attacks": ["spray", "summon"], "summon": "skull", "desc": "Fires bone bolts in eight directions. Walls stop them, so stand round a corner." },
+  { "id": "tyrant",    "name": "Magma Tyrant",   "sprite": "imp",   "color": "#f97316", "hp": 16, "speed": 7.5, "scale": 1.9, "every": 3.4, "attacks": ["charge", "slam"], "desc": "Stops, glows, then charges. Turn a corner when it stops." },
+  { "id": "colossus",  "name": "Frost Colossus", "sprite": "golem", "color": "#7dd3fc", "hp": 20, "speed": 6,   "scale": 2.2, "every": 3.2, "attacks": ["slam", "spray", "charge"], "desc": "Slow and enormous, with every trick the others know." }
+]
