@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createWorld, CHUNK } from '../js/world.js';
 const j = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url), 'utf8'));
 const [rooms, biomes, tunables] = [j('rooms.json'), j('biomes.json'), j('tunables.json')];
+tunables.biomeSpan = 3; // the rules do not depend on how big a biome is, and small ones fit all four in reach
 let bad = 0;
 const wide = {}, secrets = {};
 for (const seed of [1, 2, 3, 12345, 987654321]) {

@@ -95,7 +95,7 @@ function newRun() {
   const ch = character();
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   refreshActive(); weapons.reset(); hudKey = ''; $('treeView').hidden = true;
-  refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
+  refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, rings: [], enemies: [], parts: [], shake: 0, kills: 0, time: 0, lastHit: '', shootFlash: 0, bounceReady: undefined, hopping: false, phasing: false });
   Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, boss: null, bolts: [], portal: null, won: false, mode, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
@@ -210,8 +210,9 @@ function updateSpawns(dt, pp) {
   game.stillT += dt;
   game.spawnT -= dt * (game.stillT > tunables.spawnStillAfter ? tunables.spawnStillMul : 1);
   if (game.spawnT > 0) return;
-  game.spawnT = Math.max(tunables.spawnEveryMin, tunables.spawnEvery - tunables.spawnDepthCut * game.depth);
-  if (game.enemies.filter(e => Math.hypot(e.x - pp.x, e.y - pp.y) < tunables.activeTiles).length >= tunables.spawnMax) return;
+  const mins = game.time / 60; // the longer a run lasts the faster they come, so it always builds to a finish
+  game.spawnT = Math.max(tunables.spawnEveryMin, tunables.spawnEvery - tunables.spawnDepthCut * game.depth - tunables.spawnMinuteCut * mins);
+  if (game.enemies.filter(e => Math.hypot(e.x - pp.x, e.y - pp.y) < tunables.activeTiles).length >= tunables.spawnMax + tunables.spawnMaxPerMinute * mins) return;
   const spot = tileNear(pp, tunables.spawnMinDist, tunables.spawnMaxDist);
   if (!spot) return;
   const { t, c } = spot, e = spawnOne(t, c); e.late = true; burst(t.x, t.y, e.row.color, 14); ring(t.x, t.y, 0.9);
@@ -262,10 +263,11 @@ function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome
   return e;
 }
 function placeEnemy(row, t, c, rnd) {
+  const threat = c.ring + tunables.threatGrowth * (game.time / 60) ** 2; // deeper or later (slow at first, then steep): tougher, faster, more body abilities
   const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
-  Object.assign(e, { row, hp: row.hp, home: c.floor, hitCd: 0, chunk: c.cx + ',' + c.cy, speed: row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * c.ring) });
+  Object.assign(e, { row, hp: row.hp * (1 + tunables.enemyHpPerRing * threat), home: c.floor, hitCd: 0, chunk: c.cx + ',' + c.cy, speed: row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * threat) });
   e.choose = enemyChooser(game.world, () => mindOf(e), playerInfo);
-  if (!row.small && rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) giveBody(e, bodyRows[Math.floor(rnd() * bodyRows.length)]);
+  if (!row.small && rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * (threat - tunables.bodyFrom))) giveBody(e, bodyRows[Math.floor(rnd() * bodyRows.length)]);
   game.enemies.push(e);
   return e;
 }
@@ -732,8 +734,9 @@ function update(dt) {
     const last = game.trail[0];
     if (!last || Math.hypot(last.x - pp.x, last.y - pp.y) >= tunables.snakeSegGap) game.trail.unshift({ x: pp.x, y: pp.y });
     game.trail.length = Math.min(game.trail.length, Math.min(tunables.snakeMax, tunables.snakeBase + Math.floor(game.pips / tunables.snakePerPips)));
-    if (game.invuln <= 0 && game.jumpT <= 0) for (let i = tunables.snakeSkip; i < game.trail.length; i++) {
-      if (Math.hypot(game.trail[i].x - pp.x, game.trail[i].y - pp.y) < 0.4) { if (!absorbHit() && hurtPlayer('your own tail')) return gameOver(); break; }
+    if (game.invuln <= 0 && game.jumpT <= 0) for (let i = 0, away = false; i < game.trail.length; i++) { // only a part of the tail that has been well away from your head can be bitten, so dodging back and forth is safe
+      const d = Math.hypot(game.trail[i].x - pp.x, game.trail[i].y - pp.y); away ||= d > tunables.snakeSafe;
+      if (away && d < 0.4) { game.trail.length = i; if (!absorbHit() && hurtPlayer('your own tail')) return gameOver(); break; }
     }
     // Enemies that touch the tail hurt you
     if (game.invuln <= 0) for (const e of game.enemies) {

@@ -108,11 +108,11 @@
   "id": "shell",
   "icon": "🐢",
   "name": "Shell",
-  "text": "1 heart, and only damage from the way you face counts",
+  "text": "2 hearts, and only damage from the way you face counts",
   "slot": "body",
   "mods": {
    "maxHp": {
-    "add": -2
+    "add": -1
    },
    "shellOn": {
     "add": 1
