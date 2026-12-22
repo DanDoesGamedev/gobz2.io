@@ -663,7 +663,7 @@ function update(dt) {
   game.dashing = game.dashT > 0;
   if (wasDashing && !game.dashing) moveEnd(actorPos(player));
   const here = world.trapAt(Math.round(actorPos(player).x), Math.round(actorPos(player).y));
-  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + stat('bounceBoost') * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (stat('jitter') > 0 ? 0.7 + Math.random() * 0.6 : 1) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? stat('leapSpeed') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
+  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + stat('bounceBoost') * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? stat('leapSpeed') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
   const chooser = playerChooser(world, game.input, {
     leaping: () => game.leapLeft > 0,
     dashing: () => game.dashing, autorun: () => stat('autorun') > 0,
@@ -938,6 +938,12 @@ function draw() {
     ctx.globalAlpha = 0.35 / i; ctx.fillStyle = tunables.dashColor;
     ctx.beginPath(); ctx.arc(cx - d[0] * i * cell * 0.5, cy - d[1] * i * cell * 0.5, cell * 0.4, 0, 7); ctx.fill();
   }
+  if (stat('diag') > 0) for (const [name, [x, y]] of Object.entries(DIRS8)) { // Strategist: a faint 8-way compass, brighter the way you hold
+    const a = Math.atan2(y, x), open = canGo(world, game.player.x, game.player.y, name);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = '#e6ecff'; ctx.globalAlpha = game.input.want === name ? 0.85 : open ? 0.32 : 0.1;
+    ctx.beginPath(); ctx.moveTo(cell * 1.08, 0); ctx.lineTo(cell * 0.84, -cell * 0.12); ctx.lineTo(cell * 0.84, cell * 0.12); ctx.fill(); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
   if (game.trail.length) { // Snake tail
     const n = game.trail.length;
     for (let i = n - 1; i >= 0; i--) { ctx.globalAlpha = 0.9 - 0.4 * (i / n); ctx.fillStyle = game.char?.color || tunables.player; ctx.beginPath(); ctx.arc(ox + (game.trail[i].x + 0.5) * cell, oy + (game.trail[i].y + 0.5) * cell, cell * (0.3 - 0.12 * (i / n)), 0, 7); ctx.fill(); }
@@ -945,8 +951,8 @@ function draw() {
   weapons.draw(ctx, ox, oy, cell, pp, halo, t);
   if (game.jumpT > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, cy + cell * 0.25, cell * 0.38, cell * 0.14, 0, 0, 7); ctx.fill(); }
   ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1;
-  const lift = game.jumpT > 0 ? Math.sin(Math.PI * (1 - game.jumpT / game.jumpMax)) * cell * 0.7 : 0, jit = stat('jitter') > 0 ? cell * 0.07 : 0;
-  const cx0 = cx, cy0 = cy; cx += (Math.random() - 0.5) * jit; cy += (Math.random() - 0.5) * jit - lift;
+  const lift = game.jumpT > 0 ? Math.sin(Math.PI * (1 - game.jumpT / game.jumpMax)) * cell * 0.7 : 0;
+  const cx0 = cx, cy0 = cy; cy -= lift;
   const body = game.dashing ? tunables.dashColor : (game.char?.color || tunables.player), tt2 = performance.now() / 1000, ang = Math.atan2(d[1], d[0]);
   halo(body, cx, cy, cell * (game.dashing ? 1.7 : 1.1));
   if (game.power > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = Math.max(2, cell / 10); ctx.beginPath(); ctx.arc(cx, cy, cell * 0.62, -1.57, -1.57 + 6.28 * (game.power / tunables.powerTime)); ctx.stroke(); }
