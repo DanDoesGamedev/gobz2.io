@@ -44,7 +44,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   const retaliate = e => { if (has('retaliate') && !(e.backCd > 0)) { e.backCd = T.hitCooldown; hit(e, stat('retaliate')); } };
   // Send an enemy shot back where it came from
   function deflect(b) { if (!has('deflect')) return false; const a = Math.atan2(-b.vy, -b.vx); game.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * T.shotSpeed, vy: Math.sin(a) * T.shotSpeed, life: 1, pierce: 0, hit: new Set(), dmg: 2 }); b.life = 0; sfx('hit'); return true; }
-  function refund(s) { for (const k of ['dashCd', 'shootCd', 'swordCd', 'blastCd', 'mineT', 'lanceCd', 'shieldT']) game[k] -= s; }
+  function refund(s) { for (const k of ['dashCd', 'hopCd', 'leapCd', 'jumpCd', 'shootCd', 'swordCd', 'blastCd', 'mineT', 'lanceCd', 'shieldT']) game[k] -= s; }
   const later = (t, run) => game.queue.push({ t, run });
 
   // --- Shoot

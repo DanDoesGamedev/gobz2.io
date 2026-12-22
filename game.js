@@ -283,11 +283,14 @@ function ring(x, y, r) { game.rings.push({ x, y, r, life: 0.35 }); }
 
 function startDash() {
   if (stat('dashOn') <= 0 || game.dashCd > 0 || game.dashT > 0 || game.screen !== 'play') return;
-  game.dashT = weapons.reach(stat('dashTime')); game.dashCd = weapons.cd(stat('dashCd')); audio.sfx('dash');
+  game.dashT = weapons.reach(stat('dashTime') + 0.15 * stat('moveLen')); game.dashCd = moveCd(stat('dashCd')); moveStart(); audio.sfx('dash');
 }
-function endDash(q) {
-  if (stat('dashShock') > 0) { weapons.blastAt(q, weapons.size(tunables.shockRadius), stat('dashShock')); audio.sfx('boom'); }
-  if (stat('dashVolley') > 0) for (let k = 0; k < 4; k++) weapons.fireShot(q.x, q.y, k * Math.PI / 2);
+// Dash, Leap, Hopper's hop, Wall Phase and Bounce are all "movement abilities": the same upgrades work on each of them.
+const moveCd = base => weapons.cd(base) / stat('moveHaste');
+function moveStart() { if (stat('moveMine') > 0) weapons.dropMine(actorPos(game.player)); }
+function moveEnd(q) {
+  if (stat('moveShock') > 0) { weapons.blastAt(q, weapons.size(tunables.shockRadius), stat('moveShock')); audio.sfx('boom'); game.shake = Math.max(game.shake, 0.1); }
+  for (let n = stat('moveVolley'), k = 0; k < n; k++) weapons.fireShot(q.x, q.y, k * 2 * Math.PI / n);
 }
 // Facing-based protection: is the enemy inside a cone (half-angle `deg`) in front of the player?
 function inFront(e, deg) {
@@ -301,7 +304,7 @@ function blockHit(e) {
   if (stat('shellOn') > 0 && !inFront(e, tunables.shellArc)) { weapons.retaliate(e); return true; } // Shell: only the way you face hurts
   if (stat('guardOn') > 0 && inFront(e, guardArc())) { weapons.retaliate(e); audio.sfx('hit'); return true; } // Shield weapon
   if (stat('hopperOn') > 0 && game.jumpCd <= 0) { // Hopper: leap over it
-    game.jumpT = game.jumpMax = tunables.jumpTime; game.jumpCd = tunables.hopperCd; game.invuln = Math.max(game.invuln, tunables.jumpTime); audio.sfx('dash'); burst(game.player.x, game.player.y, '#e5e7eb', 8); return true;
+    game.jumpT = game.jumpMax = tunables.jumpTime; game.jumpCd = moveCd(tunables.hopperCd); game.hopping = true; moveStart(); game.invuln = Math.max(game.invuln, tunables.jumpTime); audio.sfx('dash'); burst(game.player.x, game.player.y, '#e5e7eb', 8); return true;
   }
   return absorbHit();
 }
@@ -309,15 +312,11 @@ function startLeap() { // Leap body: fly over the next 1-2 tiles, whatever they 
   const p = game.player;
   if (stat('leapOn') <= 0 || game.leapCd > 0 || game.leapLeft > 0 || game.screen !== 'play') return;
   const [dx, dy] = DIRS8[p.dir], at = p.t > 0 ? 1 : 0; // mid-tile: the leap starts from the tile ahead
-  let n = tunables.leapRange;
+  let n = tunables.leapRange + stat('moveLen');
   while (n > 0 && game.world.isWall(p.x + dx * (n + at), p.y + dy * (n + at))) n--;
-  game.leapCd = stat('leapCd'); p.pause = false; game.leapLeft = n + at;
-  game.jumpT = game.jumpMax = Math.max(tunables.jumpTime, (n + at) / (stat('playerSpeed') * tunables.leapSpeed));
+  game.leapCd = moveCd(stat('leapCd')); moveStart(); p.pause = false; game.leapLeft = n + at;
+  game.jumpT = game.jumpMax = Math.max(tunables.jumpTime, (n + at) / (stat('playerSpeed') * stat('leapSpeed')));
   audio.sfx('jump'); burst(p.x, p.y, '#e5e7eb', 8);
-}
-function land(pp) {
-  if (stat('leapStomp') <= 0) return;
-  weapons.blastAt(pp, weapons.size(tunables.shockRadius), stat('leapStomp')); audio.sfx('boom'); game.shake = Math.max(game.shake, 0.12);
 }
 function hurtPlayer(by, n = 1) { // returns true if that was fatal
   game.hp -= n; game.lastHit = by; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); weapons.onHurt(); hud();
@@ -429,7 +428,7 @@ function gainPip() {
 }
 
 const SLOTS = [['body', 'Body'], ['weapon', 'Weapons']];
-const SLOT_LABEL = { body: 'BODY', weapon: 'WEAPON', passive: 'PASSIVE' };
+const SLOT_LABEL = { body: 'BODY', weapon: 'WEAPON', move: 'MOVEMENT', passive: 'PASSIVE' };
 const slotSize = slot => (slot === 'weapon' ? tunables.weaponSlots : 1);
 const rankOf = id => game.perks.filter(p => p.id === id).length;
 const owned = id => rankOf(id) > 0;
@@ -521,7 +520,7 @@ function pickPerk(p, out = null) { // `out`: the root to swap away when the slot
   const newMax = stat('maxHp');
   if (newMax !== oldMax) game.hp = Math.max(1, Math.min(newMax, Math.round(game.hp * newMax / oldMax)));
   if (p.mods.shieldOn) game.shields = weapons.barrierMax();
-  Object.assign(game, { bounceLeft: 0, bounceStacks: 0 }); game.player.pause = false;
+  Object.assign(game, { bounceLeft: 0, bounceStacks: 0, hopping: false, phasing: false }); game.player.pause = false;
   game.pending--;
   $('perkPick').hidden = true;
   if (game.pending > 0) return openPerks();
@@ -587,7 +586,7 @@ function heldWant() { // Strategist: two held perpendicular keys make a diagonal
   return h[h.length - 1] || null;
 }
 function steer(dir) {
-  if (dir !== game.input.want) game.bounceStacks = 0; // Bouncy: changing direction resets the boost
+  if (dir !== game.input.want) game.bounceReady = true; // Bouncy: each new press into a wall bounces
   game.input.want = dir;
   const p = game.player;
   if (!p || game.screen !== 'play' || p.t <= 0 || stat('sticky') > 0 || game.leapLeft > 0) return; // Sprinter commits: no mid-tile turns, nor mid-leap
@@ -662,9 +661,9 @@ function update(dt) {
   const wasDashing = game.dashing;
   if (game.dashT > 0) game.dashT = Math.max(0, game.dashT - dt);
   game.dashing = game.dashT > 0;
-  if (wasDashing && !game.dashing) endDash(actorPos(player));
+  if (wasDashing && !game.dashing) moveEnd(actorPos(player));
   const here = world.trapAt(Math.round(actorPos(player).x), Math.round(actorPos(player).y));
-  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + tunables.bounceBoost * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (stat('jitter') > 0 ? 0.7 + Math.random() * 0.6 : 1) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? tunables.leapSpeed : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
+  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + stat('bounceBoost') * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (stat('jitter') > 0 ? 0.7 + Math.random() * 0.6 : 1) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? stat('leapSpeed') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
   const chooser = playerChooser(world, game.input, {
     leaping: () => game.leapLeft > 0,
     dashing: () => game.dashing, autorun: () => stat('autorun') > 0,
@@ -674,22 +673,26 @@ function update(dt) {
       return !touchesWall(x, y) || touchesWall(x + DIRS8[d][0], y + DIRS8[d][1]);
     },
     bouncing: () => game.bounceLeft > 0,
-    bounce: a => { // Bouncy: run into a wall while holding a direction and rebound
-      if (stat('bounceOn') <= 0) return null;
-      const back = OPPOSITE[a.dir]; if (!canGo(world, a.x, a.y, back)) return null;
-      game.bounceStacks = Math.min(tunables.bounceMax, game.bounceStacks + 1); game.bounceLeft = tunables.bounceTiles; game.bounceAnim = 0.4;
-      audio.sfx('dash'); burst(a.x, a.y, '#fb923c', 10); return back;
+    bounce: (a, want, open) => { // Bouncy: push into any wall and spring off it: on the way you were going if that is free, else anywhere
+      if (stat('bounceOn') <= 0 || game.bounceLeft > 0 || (open && a.dir !== want && !game.bounceReady)) return null;
+      const outs = Object.keys(DIRS).filter(d => d !== want && canGo(world, a.x, a.y, d)), go = open && a.dir !== want ? a.dir : outs[Math.floor(Math.random() * outs.length)];
+      if (!go) return null;
+      Object.assign(game, { bounceReady: false, bounceStacks: Math.min(tunables.bounceMax, game.bounceStacks + 1), bounceLeft: tunables.bounceTiles + stat('moveLen'), bounceAnim: 0.4, bounceT: tunables.bounceHold, bounceWall: DIRS[want] });
+      moveStart(); audio.sfx('bounce'); burst(a.x + DIRS[want][0] * 0.4, a.y + DIRS[want][1] * 0.4, '#fb923c', 10); return go;
     },
-    hop: () => { if (stat('hopOn') <= 0 || game.hopCd > 0) return false; game.hopCd = stat('hopCd'); audio.sfx('dash'); burst(player.x, player.y, '#a8a29e', 8); return true; },
+    hopDepth: () => 1 + stat('moveLen'),
+    hop: () => { if (stat('hopOn') <= 0 || game.hopCd > 0) return false; game.hopCd = moveCd(stat('hopCd')); game.phasing = true; moveStart(); audio.sfx('phase'); burst(player.x, player.y, '#c4b5fd', 12); return true; },
   });
   game.hopCd -= dt; game.jumpT = Math.max(0, game.jumpT - dt); game.jumpCd -= dt; game.bounceAnim = Math.max(0, game.bounceAnim - dt);
+  if (game.hopping && game.jumpT <= 0) { game.hopping = false; moveEnd(actorPos(player)); }
+  if (game.bounceStacks > 0 && (game.bounceT -= dt) <= 0) { game.bounceStacks--; game.bounceT = 0.6; } // the boost fades
   if (player.pause) { game.pauseT -= dt; if (game.pauseT <= 0) player.pause = false; }
   if (!player.pause) advance(player, speed * dt, chooser, p => {
     game.tileCount++;
-    if (game.bounceLeft > 0) game.bounceLeft--;
-    if (game.leapLeft > 0 && --game.leapLeft === 0) land(p);
-    if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; game.pauseT = tunables.sprintStopTime; } // Sprinter stops every 4th tile
-    if (game.dashing && stat('dashMines') > 0) weapons.dropMine(p);
+    if (game.bounceLeft > 0 && --game.bounceLeft === 0) moveEnd(p);
+    if (game.phasing && !world.isWall(p.x, p.y)) { game.phasing = false; moveEnd(p); burst(p.x, p.y, '#c4b5fd', 12); }
+    if (game.leapLeft > 0 && --game.leapLeft === 0) moveEnd(p);
+    if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; game.pauseT = tunables.sprintStopTime / stat('moveHaste'); } // Sprinter stops every 4th tile
     if (world.isSecret(p.x, p.y) && !game.secretsFound.has(p.x + ',' + p.y)) { game.secretsFound.add(p.x + ',' + p.y); toast('Secret passage!'); audio.sfx('pickup'); }
     if (world.takePip(p.x, p.y)) gainPip();
     const ring = world.ringAtTile(p.x, p.y);
@@ -797,8 +800,8 @@ function update(dt) {
   game.shake = Math.max(0, game.shake - dt); game.shootFlash = Math.max(0, (game.shootFlash || 0) - dt);
   const lead = player.moving ? tunables.camLead * (game.dashing ? 1.5 : 1) : 0;
   const cdv = (v, m) => Math.max(0, Math.min(1, v / m)) * 360;
-  $('btnShoot').style.setProperty('--cd', Math.min(stat('swordOn') > 0 ? cdv(game.swordCd, weapons.cd(stat('swordCd'))) : 360, stat('shootOn') > 0 ? cdv(game.shootCd, weapons.cd(stat('shootCd'))) : 360) + 'deg'); $('btnDash').style.setProperty('--cd', cdv(game.dashCd, weapons.cd(stat('dashCd'))) + 'deg'); $('btnBlast').style.setProperty('--cd', cdv(game.blastCd, weapons.cd(stat('blastCd'))) + 'deg'); $('btnLeap').style.setProperty('--cd', cdv(game.leapCd, stat('leapCd')) + 'deg');
-  const hop = $('hopInd'); hop.style.setProperty('--cd', cdv(game.hopCd, stat('hopCd')) + 'deg'); hop.classList.toggle('ready', game.hopCd <= 0);
+  $('btnShoot').style.setProperty('--cd', Math.min(stat('swordOn') > 0 ? cdv(game.swordCd, weapons.cd(stat('swordCd'))) : 360, stat('shootOn') > 0 ? cdv(game.shootCd, weapons.cd(stat('shootCd'))) : 360) + 'deg'); $('btnDash').style.setProperty('--cd', cdv(game.dashCd, moveCd(stat('dashCd'))) + 'deg'); $('btnBlast').style.setProperty('--cd', cdv(game.blastCd, weapons.cd(stat('blastCd'))) + 'deg'); $('btnLeap').style.setProperty('--cd', cdv(game.leapCd, moveCd(stat('leapCd'))) + 'deg');
+  const hop = $('hopInd'); hop.style.setProperty('--cd', cdv(game.hopCd, moveCd(stat('hopCd'))) + 'deg'); hop.classList.toggle('ready', game.hopCd <= 0);
   const k = 1 - Math.exp(-tunables.camSmooth * dt);
   game.cam.x += (pp.x + d[0] * lead - game.cam.x) * k;
   game.cam.y += (pp.y + d[1] * lead - game.cam.y) * k;
@@ -954,9 +957,9 @@ function draw() {
   if (stat('splitShots') > 0) { barrel(ang + 0.5, 0.3, cell * 0.09); barrel(ang - 0.5, 0.3, cell * 0.09); }
   if (has('pierce')) { ctx.save(); ctx.rotate(ang); ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.moveTo(cell * 0.6, 0); ctx.lineTo(cell * 0.48, -cell * 0.07); ctx.lineTo(cell * 0.48, cell * 0.07); ctx.fill(); ctx.restore(); }
   if (has('autofire')) { const a = tt2 * 3; ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(Math.cos(a) * cell * 0.62, Math.sin(a) * cell * 0.62, cell * 0.1, 0, 7); ctx.fill(); }
-  if (has('mineOn') || has('dashMines')) { ctx.fillStyle = '#ef4444'; for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.785; ctx.beginPath(); ctx.moveTo(Math.cos(a) * cell * 0.58, Math.sin(a) * cell * 0.58); ctx.lineTo(Math.cos(a + 0.2) * cell * 0.4, Math.sin(a + 0.2) * cell * 0.4); ctx.lineTo(Math.cos(a - 0.2) * cell * 0.4, Math.sin(a - 0.2) * cell * 0.4); ctx.fill(); } }
-  if (has('dashShock') || has('hitShock')) { ctx.globalAlpha *= 0.5 + 0.3 * Math.sin(tt2 * 5); ctx.strokeStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, 0, cell * (0.55 + 0.05 * Math.sin(tt2 * 5)), 0, 7); ctx.stroke(); ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1; }
-  if (has('dashVolley')) { ctx.fillStyle = '#f472b6'; for (let k = 0; k < 4; k++) { const a = k * 1.571; ctx.fillRect(Math.cos(a) * cell * 0.45 - cell * 0.05, Math.sin(a) * cell * 0.45 - cell * 0.05, cell * 0.1, cell * 0.1); } }
+  if (has('mineOn') || has('moveMine')) { ctx.fillStyle = '#ef4444'; for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.785; ctx.beginPath(); ctx.moveTo(Math.cos(a) * cell * 0.58, Math.sin(a) * cell * 0.58); ctx.lineTo(Math.cos(a + 0.2) * cell * 0.4, Math.sin(a + 0.2) * cell * 0.4); ctx.lineTo(Math.cos(a - 0.2) * cell * 0.4, Math.sin(a - 0.2) * cell * 0.4); ctx.fill(); } }
+  if (has('moveShock') || has('hitShock')) { ctx.globalAlpha *= 0.5 + 0.3 * Math.sin(tt2 * 5); ctx.strokeStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, 0, cell * (0.55 + 0.05 * Math.sin(tt2 * 5)), 0, 7); ctx.stroke(); ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1; }
+  if (has('moveVolley')) { ctx.fillStyle = '#f472b6'; for (let k = 0; k < 4; k++) { const a = k * 1.571; ctx.fillRect(Math.cos(a) * cell * 0.45 - cell * 0.05, Math.sin(a) * cell * 0.45 - cell * 0.05, cell * 0.1, cell * 0.1); } }
   if (stat('dashMult') > tunables.dashMult || stat('dashCd') < tunables.dashCd) { ctx.fillStyle = tunables.dashColor; ctx.beginPath(); ctx.moveTo(-d[0] * cell * 0.62, -d[1] * cell * 0.62); ctx.lineTo(-d[0] * cell * 0.38 - d[1] * cell * 0.12, -d[1] * cell * 0.38 + d[0] * cell * 0.12); ctx.lineTo(-d[0] * cell * 0.38 + d[1] * cell * 0.12, -d[1] * cell * 0.38 - d[0] * cell * 0.12); ctx.fill(); }
   if (has('guardOn')) { const half = guardArc() * Math.PI / 180; ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = lw * 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, cell * 0.66, ang - half, ang + half); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineWidth = lw; }
   weapons.drawHeld(ctx, cell, ang);
@@ -964,8 +967,9 @@ function draw() {
   if (has('spikyOn')) { ctx.fillStyle = '#d6d3d1'; for (let k = 0; k < 8; k++) { const a = k * 0.785 + tt2 * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * cell * 0.62, Math.sin(a) * cell * 0.62); ctx.lineTo(Math.cos(a + 0.12) * cell * 0.42, Math.sin(a + 0.12) * cell * 0.42); ctx.lineTo(Math.cos(a - 0.12) * cell * 0.42, Math.sin(a - 0.12) * cell * 0.42); ctx.fill(); } }
   ctx.restore();
   const chew = game.player.moving || game.dashing ? 0.5 + 0.5 * Math.sin(tt2 * 16) : 0, flash = Math.max(0, game.shootFlash || 0) * 6;
-  const sq = game.bounceAnim > 0 ? 0.35 * Math.sin(Math.PI * game.bounceAnim / 0.4) : 0; // Bouncy: squash along the bounce
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.scale(1 - sq, 1 + sq); ctx.rotate(-ang); ctx.translate(-cx, -cy);
+  const sq = game.bounceAnim > 0 ? 0.55 * Math.sin(Math.PI * game.bounceAnim / 0.4) * (game.bounceAnim > 0.2 ? 1 : -0.5) : 0, wall = game.bounceWall || [1, 0], wa = Math.atan2(wall[1], wall[0]); // Bouncy: flatten against the wall, then stretch
+  if (game.phasing) ctx.globalAlpha *= 0.45;
+  ctx.save(); ctx.translate(cx + wall[0] * Math.max(0, sq) * cell * 0.45, cy + wall[1] * Math.max(0, sq) * cell * 0.45); ctx.rotate(wa); ctx.scale(1 - sq, 1 + sq * 0.8); ctx.rotate(-wa); ctx.translate(-cx, -cy);
   drawGoblin(ctx, cx, cy, cell * 0.42, cardinal(game.player.dir), body, Math.min(1, chew * 0.7 + flash), tt2, game.char?.look);
   ctx.restore();
   cx = cx0; cy = cy0;
