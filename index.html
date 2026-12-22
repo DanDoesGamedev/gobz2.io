@@ -95,11 +95,12 @@
     #bossBar[hidden], body:not(.playing) #bossBar { display: none; }
     #bossBar span { display: block; height: 10px; margin-top: 3px; border: 1px solid #ef4444; border-radius: 3px; background: #070b18cc; } #bossFill { display: block; height: 100%; background: #ef4444; transition: width .15s; }
     #hp { color: #ef4444; letter-spacing: 2px; }
-    #title, #over, #perkPick, #library, #mutPanel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    #title, #over, #perkPick, #library, #mutPanel, #settings { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
              background: #070b18d9; text-align: center; padding: 16px; }
-    #title[hidden], #over[hidden], #perkPick[hidden], #library[hidden], #mutPanel[hidden], #toast[hidden] { display: none; }
+    #title[hidden], #over[hidden], #perkPick[hidden], #library[hidden], #mutPanel[hidden], #settings[hidden], #toast[hidden] { display: none; }
     #library { z-index: 6; overflow-y: auto; justify-content: flex-start; padding-top: 60px; background: #070b18; }
-    #mutPanel { z-index: 6; background: #070b18; }
+    #mutPanel, #settings { z-index: 6; background: #070b18; }
+    #setRows { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); } #setRows button { font-size: 1.05rem; color: #e6ecff; border-width: 1px; }
     #mutPanel p { max-width: 44ch; }
     #mutRows { width: min(860px, 100%); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 8px; text-align: left; }
     .mutRow { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid #22d3ee55; border-radius: 8px; }
@@ -136,7 +137,7 @@
     h1 { margin: 0; font-size: 3rem; color: #facc15; }
     p { margin: 0; max-width: 28ch; line-height: 1.4; }
     button { font: inherit; font-size: 1.2rem; padding: 12px 28px; border: 2px solid #22d3ee; color: #22d3ee; background: none; border-radius: 8px; cursor: pointer; min-height: 48px; }
-    #title, #over, #perkPick, #mutPanel { overflow-y: auto; justify-content: flex-start; padding: calc(56px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+    #title, #over, #perkPick, #mutPanel, #settings { overflow-y: auto; justify-content: flex-start; padding: calc(56px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; }
     #title > :first-child, #over > :first-child, #perkPick > :first-child { margin-top: auto; }
     #title > :last-child, #over > :last-child, #perkPick > :last-child { margin-bottom: auto; }
     #library { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
@@ -184,6 +185,11 @@
     <button id="btnMutAll">Switch all off</button>
     <button id="btnMutClose">Done</button>
   </div>
+  <div id="settings" hidden>
+    <h1>Settings</h1>
+    <div id="setRows"></div>
+    <button id="btnSetClose">Done</button>
+  </div>
   <div id="over" hidden>
     <h1 id="overTitle">Game over</h1>
     <p>Score <b id="finalScore">0</b> · Best <b id="bestScore">0</b></p>
@@ -202,6 +208,7 @@
     <button id="btnPlay">Play</button>
     <button id="btnMut">Mutators</button>
     <button id="btnLib">Library</button>
+    <button id="btnSet">Settings</button>
     <a class="ddgd-quit" href="/">Quit game</a>
   </div>
   <script type="module" src="game.js"></script>

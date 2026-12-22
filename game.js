@@ -33,6 +33,9 @@ function toast(text) {
 }
 // Meta progression, saved between runs
 const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0, bosses: 0, wins: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
+// Player settings. Shake starts off for people whose device asks for less motion.
+const prefs = Object.assign({ shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, bright: 0 }, JSON.parse(localStorage.getItem('gobz:prefs') || '{}'));
+const savePrefs = () => localStorage.setItem('gobz:prefs', JSON.stringify(prefs));
 const saveMeta = () => localStorage.setItem('gobz:meta', JSON.stringify(meta));
 // Characters open by depth, runs, kills, bosses or library entries (`unlock` in data/characters.json) and then stay open.
 const GOALS = {
@@ -854,7 +857,7 @@ function drawLight(ox, oy, cx, cy, tt) {
   if (lightCv.width !== canvas.width || lightCv.height !== canvas.height) { lightCv.width = canvas.width; lightCv.height = canvas.height; }
   const lc = lightCv.getContext('2d'), m = game.mutator;
   lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, lightCv.width, lightCv.height);
-  lc.fillStyle = `rgba(2,4,12,${m?.dark ? 0.97 : tunables.lightDark})`; lc.fillRect(0, 0, lightCv.width, lightCv.height);
+  lc.fillStyle = `rgba(2,4,12,${m?.dark ? 0.97 : tunables.lightDark * (1 - prefs.bright * 0.25)})`; lc.fillRect(0, 0, lightCv.width, lightCv.height);
   lc.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a = 1) => { lc.globalAlpha = a; const k = Math.max(4, Math.round(r)); lc.drawImage(lightSprite(k), x - k, y - k, k * 2, k * 2); };
   hole(cx, cy, cell * (m?.dark ?? tunables.lightRadius) * (game.dashing ? 1.15 : 1));
@@ -881,7 +884,8 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const { world, cam } = game;
   if (!world) return;
-  const sh = game.shake > 0 ? game.shake * cell * 0.5 : 0;
+  if (game.screen !== 'play') game.shake = 0; // the world stands still behind menus
+  const sh = game.shake > 0 && prefs.shake ? game.shake * cell * 0.5 : 0;
   const ox = Math.round(canvas.width / 2 - (cam.x + 0.5) * cell + (Math.random() - 0.5) * sh), oy = Math.round(canvas.height / 2 - (cam.y + 0.5) * cell + (Math.random() - 0.5) * sh);
   const x0 = Math.floor(-ox / cell), x1 = Math.ceil((canvas.width - ox) / cell);
   const y0 = Math.floor(-oy / cell), y1 = Math.ceil((canvas.height - oy) / cell);
@@ -1033,6 +1037,23 @@ showMute();
 const VOLS = [0, 0.3, 0.5, 0.7, 0.8, 1]; // each press goes one louder, then back to silent
 function stepVolume(kind) { const i = VOLS.findIndex(v => v >= audio.vol[kind] - 0.001); audio.setVolume(kind, VOLS[(i + 1) % VOLS.length]); audio.sfx('pick'); }
 
+// One list for both places: the title's Settings screen and the pause menu (which adds Fullscreen itself)
+const SETTINGS = [
+  { label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() },
+  ...[['music', 'Music'], ['sfx', 'Effects']].map(([kind, name]) => ({ label: () => `${name} volume: ${Math.round(audio.vol[kind] * 100)}%`, click: () => stepVolume(kind) })),
+  { label: () => `Screen shake: ${prefs.shake ? 'on' : 'off'}`, click: () => { prefs.shake = !prefs.shake; savePrefs(); } },
+  { label: () => `Cave light: ${['normal', 'bright', 'brightest'][prefs.bright]}`, click: () => { prefs.bright = (prefs.bright + 1) % 3; savePrefs(); } },
+];
+function openSettings() {
+  const full = { label: () => `Fullscreen: ${document.fullscreenElement ? 'on' : 'off'}`, click: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) };
+  $('setRows').replaceChildren(...[...SETTINGS, ...(document.fullscreenEnabled ? [full] : [])].map(s => {
+    const b = document.createElement('button'); b.textContent = s.label(); b.addEventListener('click', async () => { await s.click(); b.textContent = s.label(); }); return b;
+  }));
+  $('settings').hidden = false; $('setRows').firstChild.focus();
+}
+$('btnSet').addEventListener('click', openSettings);
+$('btnSetClose').addEventListener('click', () => { $('settings').hidden = true; });
+
 newRun(); // show the world behind the title
 resize();
 let last = performance.now();
@@ -1081,7 +1102,7 @@ function openLibrary() {
 }
 for (const id of ['btnLib', 'btnLib2']) $(id).addEventListener('click', openLibrary);
 $('btnLibClose').addEventListener('click', () => { $('library').hidden = true; });
-addEventListener('keydown', e => { if (e.code === 'Escape') $('library').hidden = $('mutPanel').hidden = true; });
+addEventListener('keydown', e => { if (e.code === 'Escape') $('library').hidden = $('mutPanel').hidden = $('settings').hidden = true; });
 
 // --- mutator options ---------------------------------------------------------------
 function renderMutators() {
@@ -1134,8 +1155,5 @@ renderMeta();
 window.DDGDMenu?.setup({
   playing: () => !['title', 'tree', 'over'].includes(game.screen) && $('library').hidden, // Esc closes the tree itself
   onPause: () => showBuild(true), onResume: () => showBuild(false),
-  settings: [
-    { label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() },
-    ...[['music', 'Music'], ['sfx', 'Effects']].map(([kind, name]) => ({ label: () => `${name} volume: ${Math.round(audio.vol[kind] * 100)}%`, click: () => stepVolume(kind) })),
-  ],
+  settings: SETTINGS,
 });
