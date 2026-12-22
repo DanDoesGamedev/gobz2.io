@@ -89,9 +89,25 @@ export function drawBodyFx(ctx, body, x, y, r, d, t, e) {
     ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.5, r / 6);
     ctx.beginPath(); ctx.moveTo(x, y - r * 0.9); ctx.lineTo(x, y + r * 0.9); ctx.stroke();
     ctx.fillStyle = '#86efac'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * r * 1.15, y + Math.sin(t * 4 + s) * r * 0.2, r * 0.2, 0, TAU); ctx.fill(); }
+  } else if (body === 'spectre') { // broken ring and two trailing wisps
+    ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = Math.max(1.5, r / 7);
+    for (let k = 0; k < 3; k++) { const a = t * 1.2 + k * TAU / 3; ctx.beginPath(); ctx.arc(x, y, r * 1.25, a, a + 1.1); ctx.stroke(); }
+    ctx.fillStyle = '#a5f3fc'; for (const s of [1, 2]) { ctx.beginPath(); ctx.arc(x - d[0] * r * (1 + s * 0.45) + Math.sin(t * 5 + s) * r * 0.15, y - d[1] * r * (1 + s * 0.45), r * (0.26 - s * 0.07), 0, TAU); ctx.fill(); }
+  } else if (body === 'balloon') { // stretched skin that breathes, with a knot and string
+    const s = 1.3 + 0.08 * Math.sin(t * 4);
+    ctx.fillStyle = '#f472b633'; ctx.strokeStyle = '#f472b6'; ctx.lineWidth = Math.max(1.5, r / 8);
+    ctx.beginPath(); ctx.arc(x, y, r * s, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y + r * s); ctx.quadraticCurveTo(x + r * 0.3 * Math.sin(t * 3), y + r * (s + 0.3), x, y + r * (s + 0.6)); ctx.stroke();
+    ctx.fillStyle = '#ffffffaa'; ctx.beginPath(); ctx.ellipse(x - r * 0.55, y - r * 0.7, r * 0.24, r * 0.12, -0.7, 0, TAU); ctx.fill();
+  } else if (body === 'tail') { // forked tongue; the tail itself is drawn in the world (or here on a card)
+    ctx.strokeStyle = '#fb7185'; ctx.lineWidth = Math.max(1.5, r / 8);
+    const tx = x + d[0] * r * 1.5, ty = y + d[1] * r * 1.5;
+    ctx.beginPath(); ctx.moveTo(x + d[0] * r * 0.9, y + d[1] * r * 0.9); ctx.lineTo(tx, ty);
+    for (const s of [-1, 1]) { ctx.moveTo(tx, ty); ctx.lineTo(tx + d[0] * r * 0.3 - d[1] * s * r * 0.25, ty + d[1] * r * 0.3 + d[0] * s * r * 0.25); } ctx.stroke();
+    if (!e.trail) for (let k = 1; k <= 3; k++) { ctx.fillStyle = k % 2 ? '#4ade80' : '#f8fafc'; ctx.beginPath(); ctx.arc(x - d[0] * r * (0.6 + k * 0.5), y - d[1] * r * (0.6 + k * 0.5) + r * 0.3, r * (0.55 - k * 0.09), 0, TAU); ctx.fill(); }
   }
 }
-export const bodyParticle = { spiky: '#f8fafc', charger: '#fbbf24', blinker: '#e9d5ff', splitter: '#86efac' };
+export const bodyParticle = { spiky: '#f8fafc', charger: '#fbbf24', blinker: '#e9d5ff', splitter: '#86efac', spectre: '#a5f3fc', balloon: '#f472b6', tail: '#fb7185' };
 
 // A goblin head seen from above-front, facing a cardinal direction. `mouth` 0..1 is how open the jaw is.
 export function drawGoblin(ctx, x, y, r, dir, skin, mouth, t, look = {}) {

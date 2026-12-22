@@ -2,5 +2,8 @@
   { "id": "spiky",    "name": "Spiky",    "hpAdd": 1, "speedMul": 0.85, "thorns": 1, "desc": "Covered in spikes: hitting it with a dash hurts you too. Slower and tougher." },
   { "id": "charger",  "name": "Charger",  "speedMul": 1, "desc": "Crawls through corners but charges very fast down straight corridors." },
   { "id": "blinker",  "name": "Blinker",  "speedMul": 1, "blinkEvery": 8, "desc": "Flickers, then teleports elsewhere every 8 seconds, never close to you." },
-  { "id": "splitter", "name": "Splitter", "speedMul": 1, "desc": "Bursts into two mini slimes when it dies." }
+  { "id": "splitter", "name": "Splitter", "speedMul": 1, "desc": "Bursts into two mini slimes when it dies." },
+  { "id": "spectre",  "name": "Spectre",  "speedMul": 0.7, "phase": true, "desc": "Drifts straight through walls. Slow, but no corner is safe." },
+  { "id": "balloon",  "name": "Balloon",  "speedMul": 0.8, "popRadius": 1.7, "popFuse": 0.7, "desc": "Swollen with gas: when it dies it pops a moment later and hurts everything in the circle, you included." },
+  { "id": "tail",     "name": "Snake",    "speedMul": 1.1, "tail": 5, "desc": "Drags a tail that hurts to touch. Only the head can be damaged, so do not cut across behind it." }
 ]
