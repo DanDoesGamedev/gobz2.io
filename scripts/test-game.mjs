@@ -77,7 +77,7 @@ test('Leap in the air ignores enemies', () => {
   assert.equal(game.hp, 3);
 });
 test('Minions follow and kill', () => {
-  fresh(['minions', 'moreminions']); foe(3, 0, 2); run(3);
+  fresh(['minions', 'onemore']); foe(3, 0, 2); run(3);
   assert.equal(game.minions.length, 3); assert.equal(game.kills, 1);
 });
 test('Chain Ball hits what it swings through', () => {
@@ -140,9 +140,9 @@ test('a Gecko can leave the start room', () => {
   }
 });
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
-  fresh(['shoot', 'rapid', 'sword']); const ids = () => game.perks.map(p => p.id);
+  fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);
-  assert.deepEqual(ids().filter(id => ['shoot', 'sword', 'mine'].includes(id)), ['sword', 'mine']); assert.ok(!game.act.some(p => p.id === 'rapid'));
+  assert.deepEqual(ids().filter(id => ['shoot', 'sword', 'mine'].includes(id)), ['sword', 'mine']); assert.ok(!game.act.some(p => p.id === 'twin'));
 });
 test('Barrier kills what touches it, then recharges', () => {
   fresh(['barrier']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, 3); assert.equal(game.shields, 0);
@@ -164,6 +164,35 @@ test('Mines drop on a timer, faster while you move', () => {
 test('Lance pulls back after a kill and cannot hit until it is ready', () => {
   fresh(['lance']); game.input.want = 'right'; run(0.05); foe(1, 0, 1); run(0.05); assert.equal(game.kills, 1); assert.ok(game.lanceCd > 1);
   const e = foe(1, 0, 99); run(0.05); assert.equal(e.hp, 99); game.input.want = null;
+});
+// How much damage a build does to a ring of tough enemies in 8 seconds
+function damageOf(perks, seed = 3) {
+  fresh(perks, seed); let dealt = 0; game.player.dir = 'right';
+  const put = () => { game.enemies = []; for (const [x, y] of [[0, 0], [1, 0], [2, 0], [3, 0], [-1, 0], [0, 1], [0, -1], [2, 1]]) foe(x, y, 1e6); };
+  game.fireHeld = game.blastHeld = true; put();
+  run(8, () => { game.invuln = 1; game.pending = 0; game.hp = 3; }); dealt = game.enemies.filter(e => e.hp > 1e5).reduce((n, e) => n + 1e6 - e.hp, 0);
+  game.fireHeld = game.blastHeld = false; return dealt;
+}
+test('every shared stat helps the weapons it claims to help', () => {
+  const stats = { power: 'heavy', haste: 'quickhands', area: 'bigstuff', count: 'onemore' }, worse = [];
+  for (const w of ['shoot', 'sword', 'blast', 'mine', 'barrier', 'chain', 'minions']) {
+    const base = damageOf([w]); assert.ok(base > 0, w + ' does nothing');
+    for (const [s, p] of Object.entries(stats)) if (damageOf([w, p, p]) < base * (s === 'area' ? 0.95 : 1)) worse.push(`${w}+${s} ${damageOf([w, p, p]).toFixed(0)} vs ${base}`);
+  }
+  assert.equal(worse.join(), '');
+});
+test('ranked perks stack, then stop being offered', () => {
+  fresh(['heavy', 'heavy', 'heavy', 'heavy']); assert.equal(game.stat('power'), 2);
+  for (let i = 0; i < 40; i++) { game.pending = 1; run(0.02); assert.ok(!game.offer.some(p => p.id === 'heavy')); game.pickPerk(game.perkById.lucky); game.perks.pop(); }
+});
+test('shared upgrades work with any one of their weapons', () => {
+  fresh(['mine', 'concuss']); assert.ok(game.stat('slowHit') > 0);
+  game.pending = 2; game.pickPerk(game.perkById.sword); game.pickPerk(game.perkById.shoot, game.perkById.mine); assert.ok(game.stat('slowHit') > 0, 'Sword keeps it going');
+});
+test('Chain Reaction, Bloodthirst and Payback do what they say', () => {
+  fresh(['chainreaction']); foe(3, 0, 1); foe(4, 0, 1); game.damage(game.enemies[0], 9); run(0.3, () => { game.invuln = 1; }); assert.equal(game.kills, 2);
+  fresh(['vampire']); game.hp = 1; for (let i = 0; i < 20; i++) game.damage(foe(5, 0, 1), 9); assert.equal(game.hp, 2);
+  fresh(['revenge']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, 2);
 });
 
 let bad = 0;

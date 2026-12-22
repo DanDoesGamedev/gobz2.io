@@ -1,395 +1,5 @@
 [
  {
-  "id": "dash",
-  "icon": "»",
-  "name": "Dash",
-  "text": "Unlocks Dash (Shift / K): burst of speed that smashes enemies",
-  "slot": "weapon",
-  "mods": {
-   "dashOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "shoot",
-  "icon": "●",
-  "name": "Shoot",
-  "text": "Unlocks Shoot (Space / J): fire the way you face",
-  "slot": "weapon",
-  "mods": {
-   "shootOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "quickdash",
-  "icon": "🔥",
-  "name": "Quick Dash",
-  "text": "Dash cooldown -25%",
-  "mods": {
-   "dashCd": {
-    "mul": 0.75
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "longdash",
-  "icon": "⏱️",
-  "name": "Long Dash",
-  "text": "Dash lasts +0.15s",
-  "mods": {
-   "dashTime": {
-    "add": 0.15
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "afterburn",
-  "icon": "🚀",
-  "name": "Afterburner",
-  "text": "Dash is +0.4 faster",
-  "mods": {
-   "dashMult": {
-    "add": 0.4
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "heavy",
-  "icon": "💥",
-  "name": "Heavy Hitter",
-  "text": "+1 dash damage, shots hit 50% harder",
-  "mods": {
-   "dashDamage": {
-    "add": 1
-   },
-   "shootDamage": {
-    "mul": 1.5
-   }
-  },
-  "synergy": "Weapons",
-  "slot": "passive"
- },
- {
-  "id": "reach",
-  "icon": "📏",
-  "name": "Reach",
-  "text": "Dash reaches half a tile further",
-  "mods": {
-   "dashReach": {
-    "add": 0.5
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "shockwave",
-  "icon": "📣",
-  "name": "Shockwave",
-  "text": "Ending a dash blasts nearby enemies",
-  "mods": {
-   "dashShock": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "trailmine",
-  "icon": "🧨",
-  "name": "Trail Mines",
-  "text": "Dash drops mines along its path",
-  "mods": {
-   "dashMines": {
-    "add": 1
-   }
-  },
-  "synergy": "Dash + Mines",
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "volley",
-  "icon": "🎆",
-  "name": "Dash Volley",
-  "text": "Ending a dash fires shots in 4 directions",
-  "mods": {
-   "dashVolley": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "rapid",
-  "icon": "🔫",
-  "name": "Rapid Fire",
-  "text": "Shoot cooldown -30%",
-  "mods": {
-   "shootCd": {
-    "mul": 0.7
-   }
-  },
-  "slot": "weapon",
-  "requires": "shoot"
- },
- {
-  "id": "autofire",
-  "icon": "🎯",
-  "name": "Autofire",
-  "text": "Shoot fires itself at the nearest enemy",
-  "mods": {
-   "autofire": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "shoot"
- },
- {
-  "id": "twin",
-  "icon": "✌️",
-  "name": "Twin Shot",
-  "text": "+2 side shots",
-  "mods": {
-   "splitShots": {
-    "add": 2
-   }
-  },
-  "slot": "weapon",
-  "requires": "shoot"
- },
- {
-  "id": "pierce",
-  "icon": "🏹",
-  "name": "Piercing",
-  "text": "Shots pass through 1 more enemy",
-  "mods": {
-   "pierce": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "shoot"
- },
- {
-  "id": "shockshot",
-  "icon": "💫",
-  "name": "Shock Shots",
-  "text": "Shots burst where they hit",
-  "mods": {
-   "shotShock": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "shoot"
- },
- {
-  "id": "mine",
-  "icon": "💣",
-  "name": "Mines",
-  "text": "Weapon: drops a mine every 4s, twice as fast while you move. No button",
-  "mods": {
-   "mineOn": {
-    "add": 1
-   }
-  },
-  "slot": "weapon"
- },
- {
-  "id": "refund",
-  "icon": "⚡",
-  "name": "Kill Rush",
-  "text": "Kills cut both cooldowns by 0.6s",
-  "mods": {
-   "killRefund": {
-    "add": 0.6
-   }
-  },
-  "synergy": "Weapons",
-  "slot": "passive"
- },
- {
-  "id": "pipcharge",
-  "icon": "🔋",
-  "name": "Pip Charge",
-  "text": "Each pip cuts both cooldowns by 0.1s",
-  "mods": {
-   "pipRefund": {
-    "add": 0.1
-   }
-  },
-  "synergy": "Weapons",
-  "slot": "passive"
- },
- {
-  "id": "longlegs",
-  "icon": "🦵",
-  "name": "Long Legs",
-  "text": "+10% move speed",
-  "mods": {
-   "playerSpeed": {
-    "mul": 1.1
-   }
-  },
-  "slot": "passive"
- },
- {
-  "id": "magnet",
-  "icon": "🧲",
-  "name": "Magnet",
-  "text": "Eat pips from 1 tile away",
-  "mods": {
-   "magnet": {
-    "add": 1
-   }
-  },
-  "slot": "passive"
- },
- {
-  "id": "lucky",
-  "icon": "🍀",
-  "name": "Lucky Pips",
-  "text": "+25% XP from pips",
-  "mods": {
-   "xpMul": {
-    "mul": 1.25
-   }
-  },
-  "slot": "passive"
- },
- {
-  "id": "heart",
-  "icon": "❤️",
-  "name": "Spare Heart",
-  "text": "+1 max heart, healed",
-  "mods": {
-   "maxHp": {
-    "add": 1
-   }
-  },
-  "slot": "passive"
- },
- {
-  "id": "thick",
-  "icon": "🛡️",
-  "name": "Thick Skin",
-  "text": "Longer invulnerability after a hit",
-  "mods": {
-   "invuln": {
-    "add": 0.8
-   }
-  },
-  "slot": "passive",
-  "requires": "heart"
- },
- {
-  "id": "barrier",
-  "icon": "🔰",
-  "name": "Barrier",
-  "text": "Weapon: a bubble that kills what touches it and blocks one hit, then recharges in 8s. No button",
-  "slot": "weapon",
-  "mods": {
-   "shieldOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "quickbarrier",
-  "icon": "⏩",
-  "name": "Quick Barrier",
-  "text": "Barrier recharges 40% faster",
-  "slot": "weapon",
-  "requires": "barrier",
-  "mods": {
-   "shieldCd": {
-    "mul": 0.6
-   }
-  }
- },
- {
-  "id": "bigmine",
-  "icon": "🎇",
-  "name": "Big Mines",
-  "text": "Mine blasts reach further and hit harder",
-  "slot": "weapon",
-  "requires": "mine",
-  "mods": {
-   "mineRadius": {
-    "add": 0.8
-   },
-   "mineDamage": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "blast",
-  "icon": "🌀",
-  "name": "Blast",
-  "text": "Weapon (E / L): a ring that hits everything near you. 8s cooldown",
-  "slot": "weapon",
-  "mods": {
-   "blastOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "bigblast",
-  "icon": "🌋",
-  "name": "Big Blast",
-  "text": "Blast hits harder and recharges 30% faster",
-  "slot": "weapon",
-  "requires": "blast",
-  "mods": {
-   "blastDamage": {
-    "add": 2
-   },
-   "blastCd": {
-    "mul": 0.7
-   }
-  }
- },
- {
-  "id": "autorun",
-  "icon": "🏃",
-  "name": "Autorun",
-  "text": "Keep moving by yourself when no direction is held",
-  "slot": "passive",
-  "mods": {
-   "autorun": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "momentum",
-  "icon": "📈",
-  "name": "Momentum",
-  "text": "+4% speed per straight tile, up to 8",
-  "slot": "passive",
-  "requires": "autorun",
-  "mods": {
-   "momentum": {
-    "add": 1
-   }
-  }
- },
- {
   "id": "wallhop",
   "icon": "🧱",
   "name": "Wall Hop",
@@ -411,120 +21,6 @@
   "mods": {
    "hopCd": {
     "mul": 0.6
-   }
-  }
- },
- {
-  "id": "lance",
-  "icon": "🔱",
-  "name": "Lance",
-  "text": "Weapon: a spear ahead of you. Faster means more damage. A kill pulls it back for 1.2s. No button",
-  "slot": "weapon",
-  "mods": {
-   "lanceOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "sharpened",
-  "icon": "🪨",
-  "name": "Sharpened",
-  "text": "Lance damage +50%",
-  "slot": "weapon",
-  "requires": "lance",
-  "mods": {
-   "lanceDamage": {
-    "mul": 1.5
-   }
-  }
- },
- {
-  "id": "longlance",
-  "icon": "📐",
-  "name": "Long Lance",
-  "text": "Lance reaches half a tile further",
-  "slot": "weapon",
-  "requires": "lance",
-  "mods": {
-   "lanceLen": {
-    "add": 0.5
-   }
-  }
- },
- {
-  "id": "guard",
-  "icon": "🛡️",
-  "name": "Shield",
-  "text": "Unlocks Shield: enemies hitting your front deal no damage. No button",
-  "slot": "weapon",
-  "mods": {
-   "guardOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "bash",
-  "icon": "🥊",
-  "name": "Shield Bash",
-  "text": "Enemies stopped by your shield take 1 damage",
-  "slot": "weapon",
-  "requires": "guard",
-  "mods": {
-   "guardBash": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "wideguard",
-  "icon": "↔️",
-  "name": "Wide Guard",
-  "text": "Shield covers a wider arc",
-  "slot": "weapon",
-  "requires": "guard",
-  "mods": {
-   "guardArc": {
-    "add": 30
-   }
-  }
- },
- {
-  "id": "sword",
-  "icon": "🗡️",
-  "name": "Sword",
-  "text": "Weapon (Space / J): a wide swipe in front of you for high damage",
-  "slot": "weapon",
-  "mods": {
-   "swordOn": {
-    "add": 1
-   }
-  }
- },
- {
-  "id": "heavyblade",
-  "icon": "⚔️",
-  "name": "Heavy Blade",
-  "text": "Sword damage +2",
-  "slot": "weapon",
-  "requires": "sword",
-  "mods": {
-   "swordDamage": {
-    "add": 2
-   }
-  }
- },
- {
-  "id": "quickslash",
-  "icon": "💨",
-  "name": "Quick Slash",
-  "text": "Sword cooldown -30%",
-  "slot": "weapon",
-  "requires": "sword",
-  "mods": {
-   "swordCd": {
-    "mul": 0.7
    }
   }
  },
@@ -649,19 +145,6 @@
   }
  },
  {
-  "id": "quicklearner",
-  "icon": "📚",
-  "name": "Quick Learner",
-  "text": "+50% XP from pips (Standard Sammy only)",
-  "slot": "passive",
-  "mods": {
-   "xpMul": {
-    "mul": 1.5
-   }
-  },
-  "offer": false
- },
- {
   "id": "leap",
   "icon": "🦘",
   "name": "Leap",
@@ -700,10 +183,270 @@
   }
  },
  {
+  "id": "dash",
+  "icon": "»",
+  "name": "Dash",
+  "text": "A burst of speed that smashes enemies. Key: Shift / K",
+  "slot": "weapon",
+  "mods": {
+   "dashOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "shoot",
+  "icon": "●",
+  "name": "Shoot",
+  "text": "Fire the way you face. Key: Space / J",
+  "slot": "weapon",
+  "mods": {
+   "shootOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "afterburn",
+  "icon": "🚀",
+  "name": "Afterburner",
+  "text": "Dash is +0.4 faster",
+  "mods": {
+   "dashMult": {
+    "add": 0.4
+   }
+  },
+  "slot": "weapon",
+  "requires": "dash"
+ },
+ {
+  "id": "shockwave",
+  "icon": "📣",
+  "name": "Shockwave",
+  "text": "Ending a dash blasts nearby enemies",
+  "mods": {
+   "dashShock": {
+    "add": 1
+   }
+  },
+  "slot": "weapon",
+  "requires": "dash"
+ },
+ {
+  "id": "trailmine",
+  "icon": "🧨",
+  "name": "Trail Mines",
+  "text": "Dash drops mines along its path",
+  "mods": {
+   "dashMines": {
+    "add": 1
+   }
+  },
+  "slot": "weapon",
+  "requires": "dash"
+ },
+ {
+  "id": "volley",
+  "icon": "🎆",
+  "name": "Dash Volley",
+  "text": "Ending a dash fires shots in 4 directions",
+  "mods": {
+   "dashVolley": {
+    "add": 1
+   }
+  },
+  "slot": "weapon",
+  "requires": "dash"
+ },
+ {
+  "id": "autofire",
+  "icon": "🎯",
+  "name": "Autofire",
+  "text": "Shoot, Sword and Blast go off by themselves when an enemy is in reach",
+  "slot": "weapon",
+  "requires": [
+   "shoot",
+   "sword",
+   "blast"
+  ],
+  "mods": {
+   "autofire": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "twin",
+  "icon": "✌️",
+  "name": "Twin Shot",
+  "text": "Shoot fires 2 extra side shots",
+  "mods": {
+   "splitShots": {
+    "add": 2
+   }
+  },
+  "slot": "weapon",
+  "requires": "shoot"
+ },
+ {
+  "id": "pierce",
+  "icon": "📌",
+  "name": "Piercing",
+  "text": "Shots pass through 1 more enemy. The lance stays out for 1 more kill",
+  "slot": "weapon",
+  "requires": [
+   "shoot",
+   "lance"
+  ],
+  "ranks": 2,
+  "mods": {
+   "pierce": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "shockshot",
+  "icon": "💫",
+  "name": "Explosive Hits",
+  "text": "Weapon hits have a 25% chance to burst",
+  "slot": "weapon",
+  "requires": [
+   "shoot",
+   "sword",
+   "lance",
+   "minions",
+   "chain",
+   "dash"
+  ],
+  "mods": {
+   "hitShock": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "mine",
+  "icon": "💣",
+  "name": "Mines",
+  "text": "Drops a mine every 4s, twice as fast while you move. No button",
+  "mods": {
+   "mineOn": {
+    "add": 1
+   }
+  },
+  "slot": "weapon"
+ },
+ {
+  "id": "barrier",
+  "icon": "🔰",
+  "name": "Barrier",
+  "text": "A bubble that kills what touches it and blocks one hit, then recharges in 8s. No button",
+  "slot": "weapon",
+  "mods": {
+   "shieldOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "quickbarrier",
+  "icon": "🔋",
+  "name": "Overcharge",
+  "text": "Barrier kills recharge it in half the time",
+  "slot": "weapon",
+  "requires": "barrier",
+  "mods": {
+   "shieldRefund": {
+    "add": 0.5
+   }
+  }
+ },
+ {
+  "id": "bigmine",
+  "icon": "🎆",
+  "name": "Cluster Mines",
+  "text": "Mines also fire 4 shots when they blow",
+  "slot": "weapon",
+  "requires": "mine",
+  "mods": {
+   "mineShots": {
+    "add": 4
+   }
+  }
+ },
+ {
+  "id": "blast",
+  "icon": "🌀",
+  "name": "Blast",
+  "text": "A ring that hits everything near you. 8s cooldown. Key: E / L",
+  "slot": "weapon",
+  "mods": {
+   "blastOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "lance",
+  "icon": "🔱",
+  "name": "Lance",
+  "text": "A spear ahead of you. Faster means more damage. A kill pulls it back for 1.2s. No button",
+  "slot": "weapon",
+  "mods": {
+   "lanceOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "guard",
+  "icon": "🛡️",
+  "name": "Shield",
+  "text": "A shield. Enemies in front of you cannot hurt you. No button",
+  "slot": "weapon",
+  "mods": {
+   "guardOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "bash",
+  "icon": "🥊",
+  "name": "Bash Back",
+  "text": "Whatever you block, or whatever touches you, takes 2 damage",
+  "slot": "weapon",
+  "requires": [
+   "guard",
+   "barrier",
+   "shell",
+   "spiky",
+   "snake"
+  ],
+  "mods": {
+   "retaliate": {
+    "add": 2
+   }
+  }
+ },
+ {
+  "id": "sword",
+  "icon": "🗡️",
+  "name": "Sword",
+  "text": "A wide swipe in front of you for high damage. Key: Space / J",
+  "slot": "weapon",
+  "mods": {
+   "swordOn": {
+    "add": 1
+   }
+  }
+ },
+ {
   "id": "minions",
   "icon": "👺",
   "name": "Minions",
-  "text": "Two little helpers follow you and bite enemies. No button",
+  "text": "Two helpers follow you and bite enemies. No button",
   "slot": "weapon",
   "mods": {
    "minionCount": {
@@ -712,27 +455,14 @@
   }
  },
  {
-  "id": "moreminions",
-  "icon": "👯",
-  "name": "Bigger Gang",
-  "text": "+1 minion",
-  "slot": "weapon",
-  "requires": "minions",
-  "mods": {
-   "minionCount": {
-    "add": 1
-   }
-  }
- },
- {
   "id": "fierce",
-  "icon": "🦷",
-  "name": "Sharp Teeth",
-  "text": "Minions bite for +1",
+  "icon": "🦴",
+  "name": "Fetch",
+  "text": "Minions pick up pips they run past",
   "slot": "weapon",
   "requires": "minions",
   "mods": {
-   "minionDamage": {
+   "minionFetch": {
     "add": 1
    }
   }
@@ -741,7 +471,7 @@
   "id": "chain",
   "icon": "⛓️",
   "name": "Chain Ball",
-  "text": "A spiked ball swings around you. It swings faster while you move. No button",
+  "text": "A spiked ball swings round you, faster while you move. No button",
   "slot": "weapon",
   "mods": {
    "chainOn": {
@@ -750,28 +480,368 @@
   }
  },
  {
-  "id": "heavyball",
-  "icon": "🎳",
-  "name": "Heavy Ball",
-  "text": "Chain ball hits for +1",
+  "id": "concuss",
+  "icon": "🥴",
+  "name": "Concussion",
+  "text": "Weapon hits slow enemies to half speed for 2s",
   "slot": "weapon",
-  "requires": "chain",
+  "requires": [
+   "blast",
+   "mine",
+   "barrier",
+   "chain",
+   "guard",
+   "sword"
+  ],
   "mods": {
-   "chainDamage": {
+   "slowHit": {
+    "add": 2
+   }
+  }
+ },
+ {
+  "id": "deflect",
+  "icon": "🪞",
+  "name": "Deflect",
+  "text": "Enemy shots you block or cut fly back at them",
+  "slot": "weapon",
+  "requires": [
+   "guard",
+   "sword",
+   "barrier",
+   "shell"
+  ],
+  "mods": {
+   "deflect": {
     "add": 1
    }
   }
  },
  {
-  "id": "longchain",
-  "icon": "🔗",
-  "name": "Long Chain",
-  "text": "Chain reaches 0.7 tiles further",
+  "id": "spin",
+  "icon": "🌀",
+  "name": "Whirlwind",
+  "text": "The swipe goes all the way round you",
   "slot": "weapon",
-  "requires": "chain",
+  "requires": "sword",
   "mods": {
-   "chainLen": {
-    "add": 0.7
+   "swordArc": {
+    "add": 190
+   }
+  }
+ },
+ {
+  "id": "doubleblast",
+  "icon": "🔂",
+  "name": "Pulse",
+  "text": "Blast also goes off, weaker, every time you level up or get hurt",
+  "slot": "weapon",
+  "requires": "blast",
+  "mods": {
+   "blastPulse": {
+    "add": 0.6
+   }
+  }
+ },
+ {
+  "id": "ram",
+  "icon": "🐏",
+  "name": "Battering Ram",
+  "text": "A Dash kill makes Dash ready again",
+  "slot": "weapon",
+  "requires": "dash",
+  "mods": {
+   "dashReset": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "heavy",
+  "icon": "💥",
+  "name": "Heavy Hitter",
+  "text": "+25% damage with everything",
+  "slot": "passive",
+  "ranks": 4,
+  "stat": "power",
+  "mods": {
+   "power": {
+    "add": 0.25
+   }
+  }
+ },
+ {
+  "id": "refund",
+  "icon": "⚡",
+  "name": "Kill Rush",
+  "text": "Each kill cuts every cooldown by 0.6s",
+  "mods": {
+   "killRefund": {
+    "add": 0.6
+   }
+  },
+  "slot": "passive",
+  "ranks": 2
+ },
+ {
+  "id": "pipcharge",
+  "icon": "🔋",
+  "name": "Pip Charge",
+  "text": "Each pip cuts every cooldown by 0.1s",
+  "mods": {
+   "pipRefund": {
+    "add": 0.1
+   }
+  },
+  "slot": "passive",
+  "ranks": 2
+ },
+ {
+  "id": "longlegs",
+  "icon": "🦵",
+  "name": "Long Legs",
+  "text": "+10% move speed",
+  "mods": {
+   "playerSpeed": {
+    "mul": 1.1
+   }
+  },
+  "slot": "passive",
+  "ranks": 3
+ },
+ {
+  "id": "magnet",
+  "icon": "🧲",
+  "name": "Magnet",
+  "text": "Eat pips from 1 tile away",
+  "mods": {
+   "magnet": {
+    "add": 1
+   }
+  },
+  "slot": "passive",
+  "ranks": 2
+ },
+ {
+  "id": "lucky",
+  "icon": "🍀",
+  "name": "Lucky Pips",
+  "text": "+25% XP from pips",
+  "mods": {
+   "xpMul": {
+    "mul": 1.25
+   }
+  },
+  "slot": "passive"
+ },
+ {
+  "id": "heart",
+  "icon": "❤️",
+  "name": "Spare Heart",
+  "text": "+1 max heart, healed",
+  "mods": {
+   "maxHp": {
+    "add": 1
+   }
+  },
+  "slot": "passive",
+  "ranks": 2
+ },
+ {
+  "id": "thick",
+  "icon": "🛡️",
+  "name": "Thick Skin",
+  "text": "Longer invulnerability after a hit",
+  "mods": {
+   "invuln": {
+    "add": 0.8
+   }
+  },
+  "slot": "passive",
+  "requires": "heart"
+ },
+ {
+  "id": "autorun",
+  "icon": "🏃",
+  "name": "Autorun",
+  "text": "Keep moving by yourself when no direction is held",
+  "slot": "passive",
+  "mods": {
+   "autorun": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "momentum",
+  "icon": "📈",
+  "name": "Momentum",
+  "text": "+4% speed per tile in a straight line, up to 8 tiles",
+  "slot": "passive",
+  "mods": {
+   "momentum": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "quicklearner",
+  "icon": "📚",
+  "name": "Quick Learner",
+  "text": "+50% XP from pips (Standard Sammy only)",
+  "slot": "passive",
+  "mods": {
+   "xpMul": {
+    "mul": 1.5
+   }
+  },
+  "offer": false
+ },
+ {
+  "id": "quickhands",
+  "icon": "⚡",
+  "name": "Quick Hands",
+  "text": "Everything recharges 18% faster",
+  "slot": "passive",
+  "ranks": 4,
+  "stat": "haste",
+  "mods": {
+   "haste": {
+    "add": 0.18
+   }
+  }
+ },
+ {
+  "id": "bigstuff",
+  "icon": "⭕",
+  "name": "Big Stuff",
+  "text": "Everything is 20% bigger",
+  "slot": "passive",
+  "ranks": 3,
+  "stat": "area",
+  "mods": {
+   "area": {
+    "add": 0.2
+   }
+  }
+ },
+ {
+  "id": "farreach",
+  "icon": "🏹",
+  "name": "Far Reach",
+  "text": "Everything reaches 25% further",
+  "slot": "passive",
+  "ranks": 3,
+  "stat": "range",
+  "mods": {
+   "range": {
+    "add": 0.25
+   }
+  }
+ },
+ {
+  "id": "onemore",
+  "icon": "➕",
+  "name": "One More",
+  "text": "One extra of whatever your weapons make, but -15% damage",
+  "slot": "passive",
+  "ranks": 2,
+  "stat": "count",
+  "mods": {
+   "count": {
+    "add": 1
+   },
+   "power": {
+    "add": -0.15
+   }
+  }
+ },
+ {
+  "id": "crit",
+  "icon": "🎲",
+  "name": "Lucky Strike",
+  "text": "+12% chance to hit for triple",
+  "slot": "passive",
+  "ranks": 3,
+  "stat": "crit",
+  "mods": {
+   "crit": {
+    "add": 0.12
+   }
+  }
+ },
+ {
+  "id": "glass",
+  "icon": "🥃",
+  "name": "Glass Cannon",
+  "text": "+60% damage, but 1 heart fewer",
+  "slot": "passive",
+  "mods": {
+   "power": {
+    "add": 0.6
+   },
+   "maxHp": {
+    "add": -1
+   }
+  }
+ },
+ {
+  "id": "fulltilt",
+  "icon": "🌪️",
+  "name": "Full Tilt",
+  "text": "The faster you go, the harder you hit: +40% damage at normal speed, more above it",
+  "slot": "passive",
+  "mods": {
+   "tilt": {
+    "add": 0.4
+   }
+  }
+ },
+ {
+  "id": "laststand",
+  "icon": "🩸",
+  "name": "Last Stand",
+  "text": "On your last heart: +75% damage and everything recharges 50% faster",
+  "slot": "passive",
+  "mods": {
+   "lastStand": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "chainreaction",
+  "icon": "🧨",
+  "name": "Chain Reaction",
+  "text": "Enemies you kill explode",
+  "slot": "passive",
+  "mods": {
+   "killBoom": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "vampire",
+  "icon": "🧛",
+  "name": "Bloodthirst",
+  "text": "Every 20 kills heal a heart",
+  "slot": "passive",
+  "mods": {
+   "lifeKills": {
+    "add": 20
+   }
+  }
+ },
+ {
+  "id": "revenge",
+  "icon": "😡",
+  "name": "Payback",
+  "text": "Losing a heart blasts everything near you",
+  "slot": "passive",
+  "mods": {
+   "revenge": {
+    "add": 3
    }
   }
  }
