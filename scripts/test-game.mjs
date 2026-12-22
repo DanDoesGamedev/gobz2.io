@@ -152,6 +152,11 @@ test('Mines and Blast hurt enemies near them', () => {
   fresh(['mine']); foe(3, 0, 1); game.mines.push({ x: 6, y: 3 }); run(0.1); assert.equal(game.kills, 1);
   fresh(['blast']); foe(2, 0, 1); game.blastTap = true; run(0.1); assert.equal(game.kills, 1);
 });
+test('Sword swipes an arc: hits the front and the sides, not behind or through walls', () => {
+  fresh(['sword']); game.player.dir = 'right'; const front = foe(1, 0), side = foe(0, 1), back = foe(-1, 0);
+  game.fireTap = true; run(0.01); assert.equal(game.swings.length, 1); assert.ok(game.kills < 2, 'the blade takes time to sweep');
+  run(0.3, () => { game.invuln = 1; }); assert.ok(!game.enemies.includes(front) && !game.enemies.includes(side)); assert.ok(game.enemies.includes(back));
+});
 
 let bad = 0;
 for (const [name, f] of tests) {

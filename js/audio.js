@@ -59,6 +59,7 @@ export function createAudio(offline) {
       tone(sfxBus, 'square', 520 * 2 ** (PIP[combo] / 12), t, 0.07, 0.24);
     },
     dash(t) { hiss(sfxBus, t, 0.25, 0.5, 600, 'bandpass', 3000); tone(sfxBus, 'triangle', 200, t, 0.2, 0.3, 700); },
+    swipe(t) { hiss(sfxBus, t, 0.16, 0.55, 1200, 'bandpass', 5200); tone(sfxBus, 'triangle', 1500, t, 0.1, 0.12, 700); },
     jump(t) { tone(sfxBus, 'triangle', 260, t, 0.22, 0.4, 820); },
     hit(t) { tone(sfxBus, 'sawtooth', 220, t, 0.3, 0.5, 50); hiss(sfxBus, t, 0.15, 0.4, 1500, 'lowpass'); },
     kill(t) { tone(sfxBus, 'square', 300, t, 0.12, 0.35, 900); hiss(sfxBus, t, 0.1, 0.3); },

@@ -47,16 +47,26 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     game.shots = game.shots.filter(s => s.life > 0);
   }
 
-  // --- Sword: strikes straight ahead, stopped by walls
+  // --- Sword: a swipe. The blade sweeps an arc in front of you and cuts whatever it passes; walls stop it.
   function swing(pp) {
-    const [fx, fy] = faceVec(game.player.dir), max = reach(stat('swordLen')); let len = 0;
-    while (len < max && !game.world.isWall(Math.round(pp.x + fx * (len + 0.5)), Math.round(pp.y + fy * (len + 0.5)))) len += 0.5;
-    for (const e of [...game.enemies]) {
-      const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
-      if (along >= -0.2 && along <= len + 0.3 + girth(e) && side <= size(0.6) + girth(e)) hit(e, stat('swordDamage'));
+    game.swingDir = -(game.swingDir || 1); // left to right, then right to left
+    const half = Math.min(Math.PI, size(T.swordArc / 2 * Math.PI / 180));
+    for (let i = 0; i <= extra(); i++) game.swings.push({ from: -half * game.swingDir, to: half * game.swingDir, at: -half * game.swingDir, turn: i * Math.PI, face: facing(), t: 0, len: reach(stat('swordLen')), hit: new Set() }); // one more blade: behind you too
+    game.swordCd = cd(stat('swordCd')); sfx('swipe'); shake(0.05);
+  }
+  function updateSwings(dt, pp) {
+    for (const w of game.swings) {
+      const before = w.at; w.t += dt / T.swingTime;
+      w.at = w.from + (w.to - w.from) * Math.min(1, 1 - (1 - w.t) ** 2); // fast start, soft end
+      const lo = Math.min(before, w.at) - 0.15, hi = Math.max(before, w.at) + 0.15;
+      for (const e of [...game.enemies]) {
+        if (w.hit.has(e)) continue;
+        const ep = actorPos(e), d = dist(ep, pp), a = turn(Math.atan2(ep.y - pp.y, ep.x - pp.x) - w.face - w.turn), slack = Math.asin(Math.min(1, (0.4 + girth(e)) / Math.max(0.4, d)));
+        if (d > w.len + 0.35 + girth(e) || (d > 0.5 && (a < lo - slack || a > hi + slack)) || wallBetween(pp, ep)) continue;
+        w.hit.add(e); hit(e, stat('swordDamage')); shake(0.08);
+      }
     }
-    game.swings.push({ x: pp.x, y: pp.y, fx, fy, len, life: 0.22 });
-    game.swordCd = cd(stat('swordCd')); sfx('dash'); shake(0.06);
+    game.swings = game.swings.filter(w => w.t < 1.35); // a moment after the swing for the trail to fade
   }
 
   // --- Lance: a spear ahead of you; hits scale with how fast you are going
@@ -146,6 +156,11 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     }
   }
 
+  function blade(ctx, cell, len) { // the sword itself, pointing along +x from the hand
+    ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(cell * 0.38, -cell * 0.08); ctx.lineTo(cell * (len - 0.15), -cell * 0.06); ctx.lineTo(cell * len, 0); ctx.lineTo(cell * (len - 0.15), cell * 0.06); ctx.lineTo(cell * 0.38, cell * 0.08); ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.fillRect(cell * 0.32, -cell * 0.17, cell * 0.08, cell * 0.34);
+  }
+
   return {
     hit, blastAt, absorb, refund, onPip, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
     reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
@@ -163,9 +178,11 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
         if (best) shoot(pp, Math.atan2(best.y - pp.y, best.x - pp.x)); else if (fire) shoot(pp, facing());
       }
       game.fireTap = game.blastTap = false;
-      for (const sw of game.swings) sw.life -= dt;
-      game.swings = game.swings.filter(sw => sw.life > 0);
-      updateShots(dt); updateMines();
+      updateSwings(dt, pp); updateShots(dt); updateMines();
+    },
+    // Drawn in the player's own space (origin at the body): weapons at rest in the hand
+    drawHeld(ctx, cell, ang) {
+      if (has('swordOn') && !game.swings.length) { ctx.save(); ctx.globalAlpha *= game.swordCd > 0 ? 0.5 : 1; ctx.rotate(ang + 0.9 * (game.swingDir || 1)); blade(ctx, cell, 1); ctx.restore(); }
     },
     // World layer: everything that is not attached to the player's body
     draw(ctx, ox, oy, cell, pp, halo, t) {
@@ -173,11 +190,12 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
       ctx.globalAlpha = 1;
       for (const m of game.mines) { const x = sx(m.x), y = sy(m.y), r = cell * 0.22; ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ef4444' : '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.fill(); }
       for (const s of game.shots) { halo('#fff7ae', sx(s.x), sy(s.y), cell * size(0.6)); ctx.fillStyle = '#fff7ae'; disc(sx(s.x), sy(s.y), cell * size(0.12)); }
-      for (const sw of game.swings) {
-        const f = sw.life / 0.22, x0 = sx(sw.x), y0 = sy(sw.y);
-        ctx.save(); ctx.globalAlpha = f; ctx.lineCap = 'round'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = cell * 0.5 * f;
-        ctx.beginPath(); ctx.moveTo(x0 + sw.fx * cell * 0.4, y0 + sw.fy * cell * 0.4); ctx.lineTo(x0 + sw.fx * cell * (sw.len + 0.2), y0 + sw.fy * cell * (sw.len + 0.2)); ctx.stroke();
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = cell * 0.18 * f; ctx.stroke(); ctx.restore();
+      for (const w of game.swings) { // a bright crescent behind the blade
+        const base = w.face + w.turn, a0 = base + w.from, a1 = base + w.at, back = w.to > w.from, fade = Math.max(0, Math.min(1, (1.35 - w.t) / 0.6)), R = w.len * cell, x = sx(pp.x), y = sy(pp.y);
+        ctx.save(); ctx.translate(x, y); ctx.globalAlpha = 0.45 * fade; ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(0, 0, R, a0, a1, !back); ctx.arc(0, 0, R * 0.45, a1, a0, back); ctx.fill();
+        ctx.globalAlpha = fade; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = Math.max(2, cell * 0.09); ctx.beginPath(); ctx.arc(0, 0, R, a0 + (a1 - a0) * 0.35, a1, !back); ctx.stroke();
+        ctx.rotate(a1); blade(ctx, cell, w.len); ctx.restore();
       }
       for (const b of game.balls) {
         ctx.fillStyle = '#94a3b8'; for (let i = 1; i < 5; i++) disc(sx(pp.x + (b.x - pp.x) * i / 5), sy(pp.y + (b.y - pp.y) * i / 5), cell * 0.07);
