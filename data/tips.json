@@ -1,0 +1,11 @@
+[
+  { "id": "move", "when": "start", "done": "moved", "text": "Move with the arrow keys or WASD.", "touch": "Move with the round pad." },
+  { "id": "unarmed", "when": "unarmed", "done": "armed", "text": "You have no weapon yet. Stay away from enemies and eat pips to level up.", "seconds": 7 },
+  { "id": "pips", "when": "start", "done": "level", "text": "Pips fill the bar at the top. A full bar is a level, and a level is a perk.", "seconds": 7 },
+  { "id": "button", "when": "button", "done": "attacked", "text": "Press Space to attack the way you face.", "touch": "Tap the round button to attack the way you face." },
+  { "id": "dash", "when": "dash", "done": "dashed", "text": "Press Shift to dash through enemies.", "touch": "Tap » to dash through enemies." },
+  { "id": "auto", "when": "auto", "text": "Your weapon works by itself. Keep moving and let it hit things.", "seconds": 6 },
+  { "id": "heart", "when": "hurt", "done": "healed", "text": "Hurt? The arrow at the edge of the screen points to a heart.", "seconds": 7 },
+  { "id": "build", "when": "perks", "text": "Press Esc to pause and see your build.", "touch": "Tap ☰ to pause and see your build.", "seconds": 7 },
+  { "id": "deeper", "when": "level5", "text": "Go further out for new caves, tougher enemies and a boss that heals you fully when beaten.", "seconds": 8 }
+]

@@ -164,6 +164,11 @@ test('characters unlock by runs, bosses and library, and stay open', () => {
   const kinds = new Set(game.characters.filter(q => q.unlock).map(q => Object.keys(q.unlock)[0])); assert.ok(kinds.size >= 4, [...kinds].join());
   const open = game.meta.open; game.meta.open = []; game.meta.runs = 2; fresh(); game.hp = 1; foe(0, 0, 9); run(0.1); assert.ok(game.meta.open.includes('eyesac')); game.meta.open = open;
 });
+test('tips show once each, in turn, and can be replayed', () => {
+  const t = game.tips; t.set(true); assert.ok(t.on); fresh(); game.tileCount = 0; const wait = (s, f) => { for (let i = 0; i < s * 60; i++) { f?.(); t.update(1 / 60, true); } };
+  wait(1); assert.equal(t.current, 'move'); wait(2, () => { game.tileCount = 9; }); assert.notEqual(t.current, 'move'); wait(40); assert.ok(!['move', 'pips'].includes(t.current));
+  t.set(false); assert.ok(!t.on); wait(3); assert.equal(t.current, null);
+});
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);
