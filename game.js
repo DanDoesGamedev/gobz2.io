@@ -33,8 +33,22 @@ function toast(text) {
 // Meta progression, saved between runs
 const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0, bosses: 0, wins: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
 const saveMeta = () => localStorage.setItem('gobz:meta', JSON.stringify(meta));
-const unlocked = c => !c.unlock || (c.unlock.depth && meta.bestDepth >= c.unlock.depth) || (c.unlock.kills && meta.totalKills >= c.unlock.kills);
-const unlockText = c => c.unlock.depth ? `Reach depth ${c.unlock.depth}` : `${c.unlock.kills} kills in total`;
+// Characters open by depth, runs, kills, bosses or library entries (`unlock` in data/characters.json) and then stay open.
+const GOALS = {
+  depth: ['Reach depth', () => meta.bestDepth], runs: ['Play runs:', () => meta.runs], kills: ['Kill enemies:', () => meta.totalKills],
+  bosses: ['Beat bosses:', () => meta.bosses], library: ['Fill the library:', () => [...seen].filter(known).length], wins: ['Escape:', () => meta.wins],
+};
+if (!meta.open) { // first time on this version: keep everything the old rules had opened
+  const old = { dasher: [3, 0], eyesac: [5, 0], boomer: [0, 60], hoppy: [8, 0], snek: [0, 150], shelly: [12, 0], zip: [16, 0], gex: [0, 300], jumpy: [10, 0], summa: [0, 100], chainbob: [0, 220] };
+  meta.open = Object.keys(old).filter(id => (old[id][0] ? meta.bestDepth >= old[id][0] : meta.totalKills >= old[id][1])); saveMeta();
+}
+const unlocked = c => !c.unlock || meta.open.includes(c.id);
+const goalOf = c => { const [kind, need] = Object.entries(c.unlock)[0], [text, have] = GOALS[kind]; return { need, have: Math.min(need, have()), text: `${text} ${need}` }; };
+function checkUnlocks() { // returns the characters that just opened
+  const fresh = charRows.filter(c => !unlocked(c) && goalOf(c).have >= goalOf(c).need);
+  if (fresh.length) { meta.open.push(...fresh.map(c => c.id)); saveMeta(); }
+  return fresh;
+}
 let charId = localStorage.getItem('gobz:char') || 'sammy';
 const character = () => charRows.find(c => c.id === charId && unlocked(c)) || charRows[0];
 const glowCache = new Map();
@@ -364,9 +378,8 @@ function burst(x, y, color, n, big = false) { // shards that fly out, spin down 
 function gameOver(won = false) {
   game.screen = 'over';
   document.body.classList.remove('playing');
-  const before = charRows.filter(unlocked).length;
   meta.bestDepth = Math.max(meta.bestDepth, game.depth); meta.totalKills += game.kills; meta.runs++; if (won) meta.wins++; saveMeta();
-  if (charRows.filter(unlocked).length > before) setTimeout(() => toast('New character unlocked!'), 600);
+  const opened = checkUnlocks(); if (opened.length) setTimeout(() => toast(`Unlocked: ${opened.map(c => c.name).join(', ')}!`), 600);
   renderChars(); renderMeta();
   audio.stopMusic(); audio.sfx(won ? 'win' : 'over');
   game.won = won; $('overTitle').textContent = won ? 'You escaped!' : 'Game over'; $('over').classList.toggle('won', won);
@@ -1047,7 +1060,7 @@ function card(isKnown, portrait, title, sub, text) {
   return c;
 }
 const glyph = (ch, col = '#e6ecff') => x => { x.fillStyle = col + '22'; x.beginPath(); x.arc(48, 48, 36, 0, 7); x.fill(); x.font = '44px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(ch, 48, 52); };
-const known = k => enemyById[k] || k.startsWith('body:') || k.startsWith('boss:') || k.startsWith('mut:') || k.startsWith('perk:') && perkById[k.slice(5)];
+function known(k) { return  enemyById[k] || k.startsWith('body:') || k.startsWith('boss:') || k.startsWith('mut:') || k.startsWith('perk:') && perkById[k.slice(5)]; }
 const libPerks = perkRows.filter(p => p.offer !== false);
 const libTotal = () => enemyRows.length + bossRows.length + bodyRows.length + mutRows.length + libPerks.length;
 function openLibrary() {
@@ -1107,13 +1120,13 @@ function renderChars() {
     const open = unlocked(c);
     b.className = 'char' + (c.id === character().id ? ' on' : '');
     b.disabled = !open;
-    b.innerHTML = `<canvas width="88" height="88"></canvas><span><b>${open ? c.name : '???'}</b><small>${open ? c.text : 'Locked: ' + unlockText(c)}</small></span>`;
+    b.innerHTML = `<canvas width="88" height="88"></canvas><span><b>${open ? c.name : '???'}</b><small>${open ? c.text : goalOf(c).text}</small>${open ? '' : `<i class="goal"><i style="width:${goalOf(c).have / goalOf(c).need * 100}%"></i></i><small>${goalOf(c).have} / ${goalOf(c).need}</small>`}</span>`;
     { const g = b.firstChild.getContext('2d'); g.scale(2, 2); drawGoblin(g, 22, 22, 15, 'right', open ? c.color : '#374151', 0.35, 0, open ? c.look : { ears: 'long', eyes: 1 }); }
     b.addEventListener('click', () => { charId = c.id; localStorage.setItem('gobz:char', c.id); renderChars(); });
     return b;
   }));
 }
-renderChars();
+checkUnlocks(); renderChars();
 
 function renderMeta() {
   const lib = [...seen].filter(known).length, total = libTotal();
