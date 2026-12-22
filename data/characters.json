@@ -162,5 +162,61 @@
    "hat": "horns",
    "accent": "#134e4a"
   }
+ },
+ {
+  "id": "jumpy",
+  "name": "Jumpy",
+  "color": "#c084fc",
+  "text": "Leap body + Dash",
+  "start": [
+   "leap",
+   "dash"
+  ],
+  "unlock": {
+   "depth": 10
+  },
+  "look": {
+   "ears": "long",
+   "eyes": 2,
+   "hat": "none"
+  }
+ },
+ {
+  "id": "summa",
+  "name": "Summa",
+  "color": "#f9a8d4",
+  "text": "Hopper body + Minions",
+  "start": [
+   "hopper",
+   "minions"
+  ],
+  "unlock": {
+   "kills": 100
+  },
+  "look": {
+   "ears": "round",
+   "eyes": 3,
+   "hat": "crown",
+   "accent": "#a78bfa"
+  }
+ },
+ {
+  "id": "chainbob",
+  "name": "Chainbob",
+  "color": "#94a3b8",
+  "text": "Spiky body + Chain Ball",
+  "start": [
+   "spiky",
+   "chain"
+  ],
+  "unlock": {
+   "kills": 220
+  },
+  "look": {
+   "ears": "none",
+   "eyes": 1,
+   "hat": "headband",
+   "accent": "#f59e0b"
+  }
  }
 ]

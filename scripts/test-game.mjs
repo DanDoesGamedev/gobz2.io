@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './sim/headless.mjs';
 
-const { game } = await loadGame();
+const { game } = await loadGame({ save: { 'gobz:meta': '{"bestDepth":99,"totalKills":9999,"runs":1}' } }); // everything unlocked
 const T = game.tunables;
 const tests = [];
 const test = (name, f) => tests.push([name, f]);
@@ -64,6 +64,29 @@ test('a Balloon pops after a delay and hurts you if you stay', () => {
 test('touching a Snake tail hurts', () => {
   fresh(); const e = foe(3, 0, 9); game.setBody(e, 'tail'); e.trail = [{ x: 6, y: 3 }, { x: 3, y: 3 }];
   run(0.05); assert.equal(game.hp, 2);
+});
+test('Leap clears a wall and lands on floor', () => {
+  fresh(['leap']); const p = game.player, w = game.world;
+  // find a tile with a wall to the right and floor behind it
+  let spot; for (let y = -20; y < 20 && !spot; y++) for (let x = -20; x < 20; x++) if (!w.isWall(x, y) && w.isWall(x + 1, y) && !w.isWall(x + 2, y)) { spot = [x, y]; break; }
+  [p.x, p.y] = spot; p.dir = 'right'; p.t = 0; game.enemies = []; game.leapTap = true; run(0.05); run(0.7);
+  assert.ok(p.x > spot[0] + 1, `from ${spot} to ${p.x},${p.y}`); assert.ok(!w.isWall(p.x, p.y)); assert.equal(game.leapLeft, 0);
+});
+test('Leap in the air ignores enemies', () => {
+  fresh(['leap']); foe(1, 0, 9); foe(2, 0, 9); game.player.dir = 'right'; game.leapTap = true; run(0.3);
+  assert.equal(game.hp, 3);
+});
+test('Minions follow and kill', () => {
+  fresh(['minions', 'moreminions']); foe(3, 0, 2); run(3);
+  assert.equal(game.minions.length, 3); assert.equal(game.kills, 1);
+});
+test('Chain Ball hits what it swings through', () => {
+  fresh(['chain']); foe(2, 0, 2); run(5);
+  assert.equal(game.kills, 1);
+});
+test('every character can start a run', () => {
+  for (const c of game.characters) { game.setCharacter(c.id); fresh(); assert.equal(game.char.id, c.id); game.input.want = 'right'; run(2); }
+  game.input.want = null; game.setCharacter('sammy');
 });
 
 let bad = 0;

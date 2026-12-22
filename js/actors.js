@@ -47,12 +47,13 @@ export function reverse(actor) {
 // The player moves while a direction is held (or autorun / a dash carries them). Like Pac-Man, a held
 // direction that is blocked keeps you going the way you were (so a wobbly finger in a corridor is harmless),
 // and the held direction is taken at the next junction that allows it.
-// opts: dashing(), autorun(), hop() -> true if a wall hop was spent, can(x, y, dir) to restrict moves,
+// opts: leaping() -> keep going over anything, dashing(), autorun(), hop() -> true if a wall hop was spent, can(x, y, dir) to restrict moves,
 //       bouncing() -> keep going, bounce(a) -> direction to bounce back, or null
 export function playerChooser(world, input, opts = {}) {
   const can = (x, y, d) => (opts.can ? opts.can(x, y, d) : canGo(world, x, y, d));
   return a => {
     if (world.isWall(a.x, a.y)) return a.dir; // mid wall-hop: finish crossing
+    if (opts.leaping?.()) return a.dir; // in the air: nothing blocks you
     if (opts.bouncing?.() && can(a.x, a.y, a.dir)) return a.dir;
     const want = input.want;
     if (want) {

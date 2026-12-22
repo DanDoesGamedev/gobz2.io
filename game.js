@@ -3,6 +3,7 @@ import { createWorld } from './js/world.js';
 import { DIRS, DIRS8, OPPOSITE, PARTS, canGo, faceVec, cardinal } from './js/maze.js';
 import { createAudio } from './js/audio.js';
 import { drawEnemy, drawBodyFx, drawGoblin, bodyParticle } from './js/sprites.js';
+import { createCompanions } from './js/companions.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
 
 const load = f => fetch('data/' + f).then(r => r.json());
@@ -72,7 +73,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
-  Object.assign(game, { hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
+  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
@@ -251,7 +252,7 @@ function blockHit(e) {
     audio.sfx('hit'); return true;
   }
   if (stat('hopperOn') > 0 && game.jumpCd <= 0) { // Hopper: leap over it
-    game.jumpT = tunables.jumpTime; game.jumpCd = tunables.hopperCd; game.invuln = Math.max(game.invuln, tunables.jumpTime); audio.sfx('dash'); burst(game.player.x, game.player.y, '#e5e7eb', 8); return true;
+    game.jumpT = game.jumpMax = tunables.jumpTime; game.jumpCd = tunables.hopperCd; game.invuln = Math.max(game.invuln, tunables.jumpTime); audio.sfx('dash'); burst(game.player.x, game.player.y, '#e5e7eb', 8); return true;
   }
   return absorbHit();
 }
@@ -275,6 +276,21 @@ function updateLance(dt, pp) { // Lance: a spear one tile ahead; hits scale with
     if (along >= 0 && along <= len + 0.3 && side <= 0.5) { e.lanceCd = tunables.hitCooldown; damageEnemy(e, dmg); game.shake = Math.max(game.shake, 0.05); }
   }
 }
+function startLeap() { // Leap body: fly over the next 1-2 tiles, whatever they are, and land on floor
+  const p = game.player;
+  if (stat('leapOn') <= 0 || game.leapCd > 0 || game.leapLeft > 0 || game.screen !== 'play') return;
+  const [dx, dy] = DIRS8[p.dir], at = p.t > 0 ? 1 : 0; // mid-tile: the leap starts from the tile ahead
+  let n = tunables.leapRange;
+  while (n > 0 && game.world.isWall(p.x + dx * (n + at), p.y + dy * (n + at))) n--;
+  game.leapCd = stat('leapCd'); p.pause = false; game.leapLeft = n + at;
+  game.jumpT = game.jumpMax = Math.max(tunables.jumpTime, (n + at) / (stat('playerSpeed') * tunables.leapSpeed));
+  audio.sfx('jump'); burst(p.x, p.y, '#e5e7eb', 8);
+}
+function land(pp) {
+  if (stat('leapStomp') <= 0) return;
+  ring(pp.x, pp.y, tunables.shockRadius); audio.sfx('boom'); game.shake = Math.max(game.shake, 0.12);
+  for (const e of [...game.enemies]) if (Math.hypot(e.x - pp.x, e.y - pp.y) <= tunables.shockRadius) damageEnemy(e, stat('leapStomp'));
+}
 function startBlast(pp) { // Active ability: ring that damages nearby enemies
   if (stat('blastOn') <= 0 || game.blastCd > 0 || game.screen !== 'play') return;
   game.blastCd = stat('blastCd'); ring(pp.x, pp.y, tunables.shockRadius); audio.sfx('hit'); game.shake = 0.15;
@@ -294,7 +310,9 @@ function updateWeapons(dt, pp) {
   if (game.blastHeld || game.blastTap) startBlast(pp);
   game.blastTap = false;
   if (stat('shieldOn') > 0 && !game.shield && (game.shieldT -= dt) <= 0) { game.shield = true; audio.sfx('pick'); }
-  updateLance(dt, pp);
+  if (game.leapHeld || game.leapTap) startLeap();
+  game.leapTap = false; game.leapCd -= dt;
+  updateLance(dt, pp); companions.update(dt, pp);
   if (stat('swordOn') > 0 && game.shootCd <= 0 && (game.fireHeld || game.fireTap)) swing(pp);
   if (stat('shootOn') > 0 && game.shootCd <= 0) {
     let best = null, bd = tunables.autoRange;
@@ -393,6 +411,7 @@ function stat(name) {
   return v;
 }
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
+game.characters = charRows; game.setCharacter = id => { charId = id; };
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -508,13 +527,15 @@ $('btnTree').addEventListener('click', toggleTree);
 $('btnTreeClose').addEventListener('click', toggleTree);
 $('btnReroll').addEventListener('click', () => { if (game.rerolls > 0) { game.rerolls--; rollOffer(); } });
 
+const companions = createCompanions({ game, stat, tunables, damageEnemy: (e, n) => damageEnemy(e, n) });
+
 let hudKey = '';
 function hud() {
   const b0 = game.world && game.world.biomeAtTile(game.player.x, game.player.y);
   const key = [game.level, Math.round(game.xp * 10), game.score, game.depth, game.perks.map(p => p.id).join(), b0 && b0.id, game.hp, game.mutator && game.mutator.id].join('|');
   if (key === hudKey) return;
   hudKey = key;
-  for (const [id, st] of [['btnDash', 'dashOn'], ['btnBlast', 'blastOn']]) $(id).hidden = stat(st) <= 0;
+  for (const [id, st] of [['btnDash', 'dashOn'], ['btnBlast', 'blastOn'], ['btnLeap', 'leapOn']]) $(id).hidden = stat(st) <= 0;
   $('btnShoot').hidden = stat('shootOn') <= 0 && stat('swordOn') <= 0; $('btnShoot').textContent = stat('swordOn') > 0 ? '🗡️' : '●';
   $('hopInd').hidden = stat('hopOn') <= 0;
   $('level').textContent = game.level;
@@ -530,7 +551,7 @@ function hud() {
 
 // --- input: keyboard + touch swipe -------------------------------------------------
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const SHOOT_KEYS = ['Space', 'KeyJ'], DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyK'], BLAST_KEYS = ['KeyE', 'KeyL'];
+const SHOOT_KEYS = ['Space', 'KeyJ'], DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyK'], BLAST_KEYS = ['KeyE', 'KeyL'], LEAP_KEYS = ['KeyQ', 'KeyU'];
 function heldWant() { // Strategist: two held perpendicular keys make a diagonal
   const h = game.input.held;
   if (stat('diag') > 0 && h.length >= 2) {
@@ -543,7 +564,7 @@ function steer(dir) {
   if (dir !== game.input.want) game.bounceStacks = 0; // Bouncy: changing direction resets the boost
   game.input.want = dir;
   const p = game.player;
-  if (!p || game.screen !== 'play' || p.t <= 0 || stat('sticky') > 0) return; // Sprinter commits: no mid-tile turns
+  if (!p || game.screen !== 'play' || p.t <= 0 || stat('sticky') > 0 || game.leapLeft > 0) return; // Sprinter commits: no mid-tile turns, nor mid-leap
   if (dir === OPPOSITE[p.dir]) reverse(p);
   // Corner forgiveness: pressed a turn just after passing the junction? Snap back to it and turn.
   else if (dir !== p.dir && p.t <= tunables.cornerSlack && canGo(game.world, p.x, p.y, dir)) { p.t = 0; p.dir = dir; }
@@ -556,6 +577,7 @@ addEventListener('keydown', e => {
   if (SHOOT_KEYS.includes(e.code)) { game.fireHeld = game.fireTap = true; e.preventDefault(); }
   if (DASH_KEYS.includes(e.code)) { game.dashHeld = true; startDash(); e.preventDefault(); }
   if (BLAST_KEYS.includes(e.code)) { game.blastHeld = game.blastTap = true; e.preventDefault(); }
+  if (LEAP_KEYS.includes(e.code)) { game.leapHeld = game.leapTap = true; e.preventDefault(); }
   if (e.code === 'KeyT' || e.code === 'Tab') { toggleTree(); e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'Space') && game.screen === 'title') play();
 });
@@ -564,8 +586,9 @@ addEventListener('keyup', e => {
   if (SHOOT_KEYS.includes(e.code)) game.fireHeld = false;
   if (DASH_KEYS.includes(e.code)) game.dashHeld = false;
   if (BLAST_KEYS.includes(e.code)) game.blastHeld = false;
+  if (LEAP_KEYS.includes(e.code)) game.leapHeld = false;
 });
-addEventListener('blur', () => { game.input.held = []; game.input.want = null; game.fireHeld = game.dashHeld = game.blastHeld = false; });
+addEventListener('blur', () => { game.input.held = []; game.input.want = null; game.fireHeld = game.dashHeld = game.blastHeld = game.leapHeld = false; });
 // Touch: hold and drag to move (release to stop); on-screen buttons for the weapons
 // On-screen D-pad (fixed, bottom-left). Pointer capture keeps the thumb tracked even when it slides off the pad.
 // One cardinal direction at a time; the other axis must beat the current one by dpadSwitch to change axis.
@@ -595,11 +618,11 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dpad.addE
 // Stop the browser's own gestures (scroll, long-press menu, double-tap zoom) from stealing touches
 for (const ev of ['touchstart', 'touchmove']) canvas.addEventListener(ev, e => e.preventDefault(), { passive: false });
 addEventListener('contextmenu', e => { if (document.body.classList.contains('playing')) e.preventDefault(); });
-for (const [id, key] of [['btnShoot', 'fireHeld'], ['btnDash', 'dashHeld'], ['btnBlast', 'blastHeld']]) {
+for (const [id, key] of [['btnShoot', 'fireHeld'], ['btnDash', 'dashHeld'], ['btnBlast', 'blastHeld'], ['btnLeap', 'leapHeld']]) {
   const b = $(id);
   b.addEventListener('pointerdown', e => {
     b.setPointerCapture(e.pointerId); game[key] = true; b.classList.add('down');
-    if (key === 'fireHeld') game.fireTap = true; else if (key === 'blastHeld') game.blastTap = true; else startDash();
+    if (key === 'dashHeld') startDash(); else game[key.replace('Held', 'Tap')] = true;
     e.preventDefault();
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { game[key] = false; b.classList.remove('down'); });
@@ -615,8 +638,9 @@ function update(dt) {
   game.dashing = game.dashT > 0;
   if (wasDashing && !game.dashing) endDash(actorPos(player));
   const here = world.trapAt(Math.round(actorPos(player).x), Math.round(actorPos(player).y));
-  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + tunables.bounceBoost * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (stat('jitter') > 0 ? 0.7 + Math.random() * 0.6 : 1) * (game.dashing ? stat('dashMult') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
+  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + tunables.bounceBoost * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (stat('jitter') > 0 ? 0.7 + Math.random() * 0.6 : 1) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? tunables.leapSpeed : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
   const chooser = playerChooser(world, game.input, {
+    leaping: () => game.leapLeft > 0,
     dashing: () => game.dashing, autorun: () => stat('autorun') > 0,
     can: (x, y, d) => {
       if (!canGo(world, x, y, d)) return false;
@@ -638,6 +662,7 @@ function update(dt) {
   if (!player.pause) advance(player, speed * dt, chooser, p => {
     game.tileCount++;
     if (game.bounceLeft > 0) game.bounceLeft--;
+    if (game.leapLeft > 0 && --game.leapLeft === 0) land(p);
     if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; game.pauseT = tunables.sprintStopTime; } // Sprinter stops every 4th tile
     if (game.dashing && stat('dashMines') > 0) game.mines.push({ x: p.x, y: p.y });
     if (world.isSecret(p.x, p.y) && !game.secretsFound.has(p.x + ',' + p.y)) { game.secretsFound.add(p.x + ',' + p.y); toast('Secret passage!'); audio.sfx('pickup'); }
@@ -692,7 +717,7 @@ function update(dt) {
   }
   updateSpawns(dt, pp);
   game.power = Math.max(0, game.power - dt);
-  if (here?.type === 'spikes' && spikeState(here) === 'up' && game.invuln <= 0 && game.power <= 0) {
+  if (here?.type === 'spikes' && spikeState(here) === 'up' && game.jumpT <= 0 && game.invuln <= 0 && game.power <= 0) {
     if (!absorbHit()) { game.hp--; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); }
     hud();
     if (game.hp <= 0) return gameOver();
@@ -743,7 +768,7 @@ function update(dt) {
   game.shake = Math.max(0, game.shake - dt); game.shootFlash = Math.max(0, (game.shootFlash || 0) - dt);
   const lead = player.moving ? tunables.camLead * (game.dashing ? 1.5 : 1) : 0;
   const cdv = (v, m) => Math.max(0, Math.min(1, v / m)) * 360;
-  $('btnShoot').style.setProperty('--cd', cdv(game.shootCd, stat('swordOn') > 0 ? stat('swordCd') : stat('shootCd')) + 'deg'); $('btnDash').style.setProperty('--cd', cdv(game.dashCd, stat('dashCd')) + 'deg'); $('btnBlast').style.setProperty('--cd', cdv(game.blastCd, stat('blastCd')) + 'deg');
+  $('btnShoot').style.setProperty('--cd', cdv(game.shootCd, stat('swordOn') > 0 ? stat('swordCd') : stat('shootCd')) + 'deg'); $('btnDash').style.setProperty('--cd', cdv(game.dashCd, stat('dashCd')) + 'deg'); $('btnBlast').style.setProperty('--cd', cdv(game.blastCd, stat('blastCd')) + 'deg'); $('btnLeap').style.setProperty('--cd', cdv(game.leapCd, stat('leapCd')) + 'deg');
   const hop = $('hopInd'); hop.style.setProperty('--cd', cdv(game.hopCd, stat('hopCd')) + 'deg'); hop.classList.toggle('ready', game.hopCd <= 0);
   const k = 1 - Math.exp(-tunables.camSmooth * dt);
   game.cam.x += (pp.x + d[0] * lead - game.cam.x) * k;
@@ -880,9 +905,10 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(x0 + sw.fx * cell * 0.4, y0 + sw.fy * cell * 0.4); ctx.lineTo(x0 + sw.fx * cell * (sw.len + 0.2), y0 + sw.fy * cell * (sw.len + 0.2)); ctx.stroke();
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = cell * 0.18 * f; ctx.stroke(); ctx.restore();
   }
+  companions.draw(ctx, ox, oy, cell, pp);
   if (game.jumpT > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, cy + cell * 0.25, cell * 0.38, cell * 0.14, 0, 0, 7); ctx.fill(); }
   ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1;
-  const lift = game.jumpT > 0 ? Math.sin(Math.PI * (1 - game.jumpT / tunables.jumpTime)) * cell * 0.7 : 0, jit = stat('jitter') > 0 ? cell * 0.07 : 0;
+  const lift = game.jumpT > 0 ? Math.sin(Math.PI * (1 - game.jumpT / game.jumpMax)) * cell * 0.7 : 0, jit = stat('jitter') > 0 ? cell * 0.07 : 0;
   const cx0 = cx, cy0 = cy; cx += (Math.random() - 0.5) * jit; cy += (Math.random() - 0.5) * jit - lift;
   const body = game.dashing ? tunables.dashColor : (game.char?.color || tunables.player), tt2 = performance.now() / 1000, ang = Math.atan2(d[1], d[0]);
   halo(body, cx, cy, cell * (game.dashing ? 1.7 : 1.1));
