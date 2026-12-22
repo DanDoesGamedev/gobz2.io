@@ -30,7 +30,7 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
 // Meta progression, saved between runs
-const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0, bosses: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
+const meta = Object.assign({ bestDepth: 0, totalKills: 0, runs: 0, bosses: 0, wins: 0 }, JSON.parse(localStorage.getItem('gobz:meta') || '{}'));
 const saveMeta = () => localStorage.setItem('gobz:meta', JSON.stringify(meta));
 const unlocked = c => !c.unlock || (c.unlock.depth && meta.bestDepth >= c.unlock.depth) || (c.unlock.kills && meta.totalKills >= c.unlock.kills);
 const unlockText = c => c.unlock.depth ? `Reach depth ${c.unlock.depth}` : `${c.unlock.kills} kills in total`;
@@ -76,7 +76,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
-  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, boss: null, bolts: [], hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
+  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, boss: null, bolts: [], portal: null, mode, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
@@ -135,6 +135,19 @@ function spikeState(trap) {
   return ph >= tunables.spikeUp ? 'up' : ph >= tunables.spikeWarn ? 'warn' : 'down';
 }
 
+// --- run mode: Endless (default) or Escape (find the exit portal at exitDepth) --------------
+let mode = localStorage.getItem('gobz:mode') === 'escape' ? 'escape' : 'endless';
+function setMode(m) { mode = m; localStorage.setItem('gobz:mode', m); showMode(); }
+function showMode() {
+  for (const m of ['endless', 'escape']) $('mode-' + m).setAttribute('aria-pressed', m === mode);
+  $('modeText').textContent = mode === 'escape' ? `Reach depth ${tunables.exitDepth}, then find the exit portal.` : 'No end. Go as deep as you can.';
+}
+function openPortal() {
+  if (game.mode !== 'escape' || game.portal || game.depth < tunables.exitDepth) return;
+  const spot = tileNear(actorPos(game.player), tunables.exitMinDist, tunables.exitMaxDist);
+  if (!spot) return; // tried again on the next tile
+  game.portal = { ...spot.t }; toast('The exit is open! Follow the white arrow.'); audio.sfx('win');
+}
 // Which mutators may turn up (`off` lists the ones switched off) and one to play for the whole run (`pick`).
 const mutPrefs = Object.assign({ off: [], pick: '' }, JSON.parse(localStorage.getItem('gobz:mut') || '{}'));
 const saveMutPrefs = () => localStorage.setItem('gobz:mut', JSON.stringify(mutPrefs));
@@ -419,14 +432,15 @@ function burst(x, y, color, n, big = false) { // shards that fly out, spin down 
   }
 }
 
-function gameOver() {
+function gameOver(won = false) {
   game.screen = 'over';
   document.body.classList.remove('playing');
   const before = charRows.filter(unlocked).length;
-  meta.bestDepth = Math.max(meta.bestDepth, game.depth); meta.totalKills += game.kills; meta.runs++; saveMeta();
+  meta.bestDepth = Math.max(meta.bestDepth, game.depth); meta.totalKills += game.kills; meta.runs++; if (won) meta.wins++; saveMeta();
   if (charRows.filter(unlocked).length > before) setTimeout(() => toast('New character unlocked!'), 600);
   renderChars(); renderMeta();
-  audio.stopMusic(); audio.sfx('over');
+  audio.stopMusic(); audio.sfx(won ? 'win' : 'over');
+  game.won = won; $('overTitle').textContent = won ? 'You escaped!' : 'Game over'; $('over').classList.toggle('won', won);
   if (game.score > game.best) { game.best = game.score; localStorage.setItem('gobz:best', game.best); }
   $('finalScore').textContent = game.score;
   $('bestScore').textContent = game.best;
@@ -447,6 +461,8 @@ function play() {
   hud();
 }
 $('btnPlay').addEventListener('click', play);
+for (const m of ['endless', 'escape']) $('mode-' + m).addEventListener('click', () => setMode(m));
+showMode();
 $('btnAgain').addEventListener('click', play);
 
 // A stat is its tunable with every active perk's add/mul applied (add first, then mul).
@@ -460,7 +476,7 @@ function stat(name) {
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
 game.characters = charRows; game.setCharacter = id => { charId = id; };
 game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows; game.mutPrefs = mutPrefs; game.rollMutator = rollMutator;
-game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows;
+game.setMode = setMode; game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -593,7 +609,7 @@ function hud() {
   $('score').textContent = game.score;
   const maxHp = stat('maxHp');
   $('hp').textContent = maxHp > 6 ? `♥ ${Math.max(0, game.hp)}/${maxHp}` : '♥'.repeat(Math.max(0, game.hp)) + '♡'.repeat(Math.max(0, maxHp - game.hp));
-  $('depth').textContent = game.depth;
+  $('depth').textContent = game.mode === 'escape' ? `${game.depth}/${tunables.exitDepth}` : game.depth;
   const b = game.world && game.world.biomeAtTile(game.player.x, game.player.y);
   $('bossBar').hidden = !game.boss;
   if (game.boss) { $('bossName').textContent = game.boss.row.name; $('bossFill').style.width = Math.max(0, game.boss.hp / game.boss.row.hp * 100) + '%'; }
@@ -720,6 +736,7 @@ function update(dt) {
     if (world.takePip(p.x, p.y)) gainPip();
     const ring = world.ringAtTile(p.x, p.y);
     if (ring > game.depth) { game.depth = ring; audio.setIntensity(game.boss ? 3 : ring); game.score += tunables.depthBonus; if (ring % tunables.biomeSpan === 0) { rollMutator(); wakeBoss(ring); } }
+    openPortal();
     world.around(p.x, p.y, tunables.loadRadius, tunables.keepRadius);
     biomeMusic(world.biomeAtTile(p.x, p.y));
     hud();
@@ -766,6 +783,7 @@ function update(dt) {
     }
     if (e.body && e.onScreen > 0 && Math.random() < dt * 6) { const q = actorPos(e); game.parts.push({ x: q.x + (Math.random() - 0.5) * 0.6, y: q.y + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5) - 0.5, life: 0.5, color: bodyParticle[e.body.id] }); }
   }
+  if (game.portal && Math.hypot(game.portal.x - pp.x, game.portal.y - pp.y) < 0.6) { game.score += tunables.exitScore; return gameOver(true); }
   updateSpawns(dt, pp);
   game.power = Math.max(0, game.power - dt);
   if (here?.type === 'spikes' && spikeState(here) === 'up' && game.jumpT <= 0 && game.invuln <= 0 && game.power <= 0) {
@@ -864,6 +882,7 @@ function drawLight(ox, oy, cx, cy, tt) {
   }
   for (const s of game.shots) hole(ox + (s.x + 0.5) * cell, oy + (s.y + 0.5) * cell, cell * 1.4, 0.7);
   for (const k of game.pickups) hole(ox + (k.x + 0.5) * cell, oy + (k.y + 0.5) * cell, cell * 2, 0.8);
+  if (game.portal) hole(ox + (game.portal.x + 0.5) * cell, oy + (game.portal.y + 0.5) * cell, cell * 4);
   for (const q of game.mines) hole(ox + (q.x + 0.5) * cell, oy + (q.y + 0.5) * cell, cell * 1.2, 0.6);
   lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
   ctx.drawImage(lightCv, 0, 0);
@@ -945,6 +964,14 @@ function draw() {
       halo(def.color, kx, ky, cell * (1.0 + 0.15 * Math.sin(t * 5)));
       ctx.font = `${cell * 0.8}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(def.glyph, kx, ky + cell * 0.04);
     } else arrows.push(() => edgeArrow(kx, ky, def.color, t));
+  }
+  if (game.portal) {
+    const x = ox + (game.portal.x + 0.5) * cell, y = oy + (game.portal.y + 0.5) * cell;
+    if (x > 0 && y > 0 && x < canvas.width && y < canvas.height) {
+      halo('#e0f2fe', x, y, cell * (1.8 + 0.2 * Math.sin(t * 3)));
+      ctx.lineWidth = Math.max(2, cell / 12);
+      for (let k = 0; k < 4; k++) { ctx.strokeStyle = k % 2 ? '#22d3ee' : '#f8fafc'; const a = t * (k % 2 ? 2.4 : -1.8) + k; ctx.beginPath(); ctx.arc(x, y, cell * (0.6 - k * 0.13), a, a + 4.2); ctx.stroke(); }
+    } else arrows.push(() => edgeArrow(x, y, '#f8fafc', t, 1.4));
   }
   if (game.boss) { const q = actorPos(game.boss), bx = ox + (q.x + 0.5) * cell, by = oy + (q.y + 0.5) * cell; if (bx < 0 || by < 0 || bx > canvas.width || by > canvas.height) arrows.push(() => edgeArrow(bx, by, '#ef4444', t, 1.5)); }
   const pp = actorPos(game.player); let cx = ox + (pp.x + 0.5) * cell, cy = oy + (pp.y + 0.5) * cell; const d = faceVec(game.player.dir);
@@ -1106,7 +1133,7 @@ renderChars();
 
 function renderMeta() {
   const lib = [...seen].filter(known).length, total = libTotal();
-  $('metaLine').textContent = `Best depth ${meta.bestDepth} · ${meta.totalKills} kills · ${meta.runs} runs · Library ${Math.min(lib, total)}/${total}`;
+  $('metaLine').textContent = `Best depth ${meta.bestDepth} · ${meta.totalKills} kills · ${meta.runs} runs${meta.wins ? ` · ${meta.wins} escape${meta.wins > 1 ? 's' : ''}` : ''} · Library ${Math.min(lib, total)}/${total}`;
 }
 renderMeta();
 
