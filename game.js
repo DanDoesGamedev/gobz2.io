@@ -934,3 +934,8 @@ function renderMeta() {
   $('metaLine').textContent = `Best depth ${meta.bestDepth} · ${meta.totalKills} kills · ${meta.runs} runs · Library ${Math.min(lib, total)}/${total}`;
 }
 renderMeta();
+
+window.DDGDMenu?.setup({
+  playing: () => game.screen !== 'title' && $('library').hidden,
+  settings: [{ label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() }],
+});
