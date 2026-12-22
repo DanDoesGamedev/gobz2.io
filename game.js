@@ -132,8 +132,13 @@ function spikeState(trap) {
   return ph >= tunables.spikeUp ? 'up' : ph >= tunables.spikeWarn ? 'warn' : 'down';
 }
 
+// Which mutators may turn up (`off` lists the ones switched off) and one to play for the whole run (`pick`).
+const mutPrefs = Object.assign({ off: [], pick: '' }, JSON.parse(localStorage.getItem('gobz:mut') || '{}'));
+const saveMutPrefs = () => localStorage.setItem('gobz:mut', JSON.stringify(mutPrefs));
 function rollMutator() {
-  setMutator(Math.random() < tunables.mutatorChance ? mutRows[Math.floor(Math.random() * mutRows.length)] : null);
+  if (mutPrefs.pick) return; // the picked one stays on
+  const pool = mutRows.filter(m => !mutPrefs.off.includes(m.id));
+  setMutator(pool.length && Math.random() < tunables.mutatorChance ? pool[Math.floor(Math.random() * pool.length)] : null);
 }
 function setMutator(m) {
   game.mutator = m; showMutatorLook();
@@ -401,6 +406,7 @@ function play() {
   document.body.classList.add('playing');
   $('title').hidden = true;
   $('over').hidden = true;
+  if (mutPrefs.pick) setMutator(mutRows.find(m => m.id === mutPrefs.pick) || null);
   hud();
 }
 $('btnPlay').addEventListener('click', play);
@@ -416,7 +422,7 @@ function stat(name) {
 }
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
 game.characters = charRows; game.setCharacter = id => { charId = id; };
-game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows;
+game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows; game.mutPrefs = mutPrefs; game.rollMutator = rollMutator;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -1005,7 +1011,34 @@ function openLibrary() {
 }
 for (const id of ['btnLib', 'btnLib2']) $(id).addEventListener('click', openLibrary);
 $('btnLibClose').addEventListener('click', () => { $('library').hidden = true; });
-addEventListener('keydown', e => { if (e.code === 'Escape') $('library').hidden = true; });
+addEventListener('keydown', e => { if (e.code === 'Escape') $('library').hidden = $('mutPanel').hidden = true; });
+
+// --- mutator options ---------------------------------------------------------------
+function renderMutators() {
+  const button = (cls, on, html, click) => {
+    const b = document.createElement('button');
+    b.className = cls; b.innerHTML = html; b.setAttribute('aria-pressed', on);
+    b.addEventListener('click', () => { click(); saveMutPrefs(); renderMutators(); });
+    return b;
+  };
+  $('mutRows').replaceChildren(...mutRows.map(m => {
+    const row = document.createElement('div'), on = !mutPrefs.off.includes(m.id), picked = mutPrefs.pick === m.id;
+    row.className = 'mutRow' + (on || picked ? '' : ' off') + (picked ? ' picked' : '');
+    const text = document.createElement('div');
+    text.innerHTML = `<b>${m.icon} ${m.name}</b><small>${m.text}</small>`;
+    row.append(text,
+      button('mini', on, on ? 'On' : 'Off', () => { mutPrefs.off = on ? [...mutPrefs.off, m.id] : mutPrefs.off.filter(id => id !== m.id); }),
+      button('mini pick', picked, picked ? 'Picked' : 'Pick', () => { mutPrefs.pick = picked ? '' : m.id; }));
+    return row;
+  }));
+  const n = mutRows.length - mutPrefs.off.length, pick = mutRows.find(m => m.id === mutPrefs.pick);
+  $('btnMut').textContent = 'Mutators: ' + (pick ? pick.name : n === mutRows.length ? 'random' : n ? `${n} of ${mutRows.length}` : 'off');
+  $('btnMutAll').textContent = n ? 'Switch all off' : 'Switch all on';
+}
+$('btnMutAll').addEventListener('click', () => { mutPrefs.off = mutPrefs.off.length < mutRows.length ? mutRows.map(m => m.id) : []; if (mutPrefs.off.length) mutPrefs.pick = ''; saveMutPrefs(); renderMutators(); });
+$('btnMut').addEventListener('click', () => { renderMutators(); $('mutPanel').hidden = false; });
+$('btnMutClose').addEventListener('click', () => { $('mutPanel').hidden = true; });
+renderMutators();
 
 // --- character picker -------------------------------------------------------------
 function renderChars() {

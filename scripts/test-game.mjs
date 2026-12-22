@@ -96,6 +96,14 @@ test('Showtime doubles score, Popcorn makes kills pop', () => {
   fresh(); game.setMutator('showtime'); game.score = 0; game.damage(foe(3, 0), 9); assert.equal(game.score, T.killScore * 2);
   game.setMutator('popcorn'); game.damage(foe(3, 0), 9); assert.equal(game.hazards.length, 1); game.setMutator(null);
 });
+test('mutator options: off ones never turn up, a picked one stays', () => {
+  game.mutPrefs.off = game.mutators.slice(1).map(m => m.id); fresh();
+  const met = new Set(); for (let i = 0; i < 60; i++) { game.rollMutator(); met.add(game.mutator?.id); }
+  assert.deepEqual([...met].filter(Boolean), [game.mutators[0].id]);
+  game.mutPrefs.off = game.mutators.map(m => m.id); game.rollMutator(); assert.equal(game.mutator, null);
+  Object.assign(game.mutPrefs, { off: [], pick: 'giants' }); fresh(); assert.equal(game.mutator.id, 'giants'); game.rollMutator(); assert.equal(game.mutator.id, 'giants');
+  game.mutPrefs.pick = '';
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
