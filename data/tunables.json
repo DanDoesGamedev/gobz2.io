@@ -98,7 +98,7 @@
   "guardArc": 60,
   "swordDamage": 3,
   "swordCd": 0.9,
-  "swordLen": 3,
+  "swordLen": 1.9,
   "spikeDamage": 1,
   "hopperCd": 2,
   "jumpTime": 0.45,
@@ -164,5 +164,7 @@
   "mineMax": 14,
   "barrierRadius": 0.75,
   "barrierDamage": 6,
-  "projectTiles": 2.5
+  "projectTiles": 2.5,
+  "swordArc": 170,
+  "swingTime": 0.26
 }

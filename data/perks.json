@@ -494,7 +494,7 @@
   "id": "sword",
   "icon": "🗡️",
   "name": "Sword",
-  "text": "Unlocks Sword (Space / J): strikes up to 3 tiles straight ahead for high damage",
+  "text": "Weapon (Space / J): a wide swipe in front of you for high damage",
   "slot": "weapon",
   "mods": {
    "swordOn": {
