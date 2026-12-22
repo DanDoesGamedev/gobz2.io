@@ -36,6 +36,15 @@
    "tint": "#4ade80",
    "shimmer": 0.05,
    "speed": 0.9
+  },
+  "layout": {
+   "rooms": {
+    "maze": 7,
+    "open2": 2,
+    "open3": 1
+   },
+   "wide": 0,
+   "secret": 0.1
   }
  },
  {
@@ -77,6 +86,14 @@
    "tint": "#a78bfa",
    "shimmer": 0.07,
    "speed": 0.5
+  },
+  "layout": {
+   "rooms": {
+    "maze": 8,
+    "open2": 2
+   },
+   "wide": 0,
+   "secret": 0.22
   }
  },
  {
@@ -120,6 +137,15 @@
    "tint": "#f97316",
    "shimmer": 0.12,
    "speed": 2.2
+  },
+  "layout": {
+   "rooms": {
+    "maze": 3,
+    "wide": 5,
+    "open3": 2
+   },
+   "wide": 0.6,
+   "secret": 0.08
   }
  },
  {
@@ -163,6 +189,16 @@
    "tint": "#e0f2fe",
    "shimmer": 0.1,
    "speed": 1.4
+  },
+  "layout": {
+   "rooms": {
+    "maze": 3,
+    "wide": 2,
+    "open4": 3,
+    "open5": 2
+   },
+   "wide": 0.35,
+   "secret": 0.12
   }
  }
 ]
