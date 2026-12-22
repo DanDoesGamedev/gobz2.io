@@ -60,6 +60,8 @@ export function createAudio(offline) {
     },
     dash(t) { hiss(sfxBus, t, 0.25, 0.5, 600, 'bandpass', 3000); tone(sfxBus, 'triangle', 200, t, 0.2, 0.3, 700); },
     retract(t) { tone(sfxBus, 'triangle', 900, t, 0.12, 0.25, 200); },
+    bounce(t) { tone(sfxBus, 'sine', 160, t, 0.18, 0.5, 620); },
+    phase(t) { tone(sfxBus, 'sine', 900, t, 0.3, 0.25, 300); tone(sfxBus, 'sine', 1350, t + 0.03, 0.3, 0.15, 450); },
     drop(t) { tone(sfxBus, 'square', 180, t, 0.07, 0.22, 90); tone(sfxBus, 'square', 700, t + 0.05, 0.04, 0.12); },
     swipe(t) { hiss(sfxBus, t, 0.16, 0.55, 1200, 'bandpass', 5200); tone(sfxBus, 'triangle', 1500, t, 0.1, 0.12, 700); },
     jump(t) { tone(sfxBus, 'triangle', 260, t, 0.22, 0.4, 820); },

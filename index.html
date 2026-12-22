@@ -59,7 +59,7 @@
     .node.owned { border-color: #facc15; background: #facc1522; } .node.open { border-color: #22d3ee; } .node.locked { opacity: .4; }
     .kids { margin-left: 14px; padding-left: 8px; border-left: 2px solid #ffffff33; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .slot { font-size: .68rem; letter-spacing: .12em; font-weight: 700; padding: 1px 6px; border-radius: 3px; border: 1px solid currentColor; vertical-align: middle; opacity: 1 !important; }
-    .slot.weapon { color: #fb923c; } .slot.body { color: #4ade80; } .slot.passive { color: #94a3b8; }
+    .slot.weapon { color: #fb923c; } .slot.body { color: #4ade80; } .slot.move { color: #c084fc; } .slot.passive { color: #94a3b8; }
     .up { color: #22d3ee; font-size: .8rem; }
     .rank, button.perk .rank { color: #facc15; letter-spacing: 2px; font-size: .7rem; opacity: 1 !important; }
     button.perk .does { display: block; margin-top: 4px; color: #4ade80; opacity: 1; }
@@ -141,7 +141,7 @@
   <div id="toast" role="status" hidden></div>
   </div>
   <div id="dpad" aria-label="Move"><b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b></div>
-  <div id="pad"><div id="hopInd" aria-label="Wall Hop cooldown" hidden>🧱</div><button id="btnLeap" class="wbtn" aria-label="Leap" hidden>⤴</button><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
+  <div id="pad"><div id="hopInd" aria-label="Wall Phase cooldown" hidden>👻</div><button id="btnLeap" class="wbtn" aria-label="Leap" hidden>⤴</button><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
   <button id="btnMute" aria-label="Mute sound">🔊</button>
   <button id="btnTree" aria-label="Perk tree (T)">🌳</button>
   <div id="treeView" hidden><h1>Perk tree</h1><p>One body, two weapons, and upgrades that branch from them. Passives are unlimited.</p><div id="treeStats"></div><div id="treeBody"></div><button id="btnTreeClose">Close</button></div>

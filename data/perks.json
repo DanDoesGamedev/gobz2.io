@@ -1,26 +1,13 @@
 [
  {
   "id": "wallhop",
-  "icon": "🧱",
-  "name": "Wall Hop",
-  "text": "Push into a 1-tile wall to hop through it (6s cooldown)",
+  "icon": "👻",
+  "name": "Wall Phase",
+  "text": "Push into a wall 1 tile thick to pass through it. 5s cooldown",
   "slot": "body",
   "mods": {
    "hopOn": {
     "add": 1
-   }
-  }
- },
- {
-  "id": "quickhop",
-  "icon": "🐇",
-  "name": "Quick Hop",
-  "text": "Wall Hop recharges 40% faster",
-  "slot": "body",
-  "requires": "wallhop",
-  "mods": {
-   "hopCd": {
-    "mul": 0.6
    }
   }
  },
@@ -82,7 +69,7 @@
   "id": "bouncy",
   "icon": "🏀",
   "name": "Bouncy",
-  "text": "Walk into walls to bounce back 2 tiles with a speed boost (max 2). Changing direction resets it",
+  "text": "Push into any wall to bounce off it, faster every time (up to 3). The boost fades if you stop bouncing",
   "slot": "body",
   "mods": {
    "bounceOn": {
@@ -148,37 +135,11 @@
   "id": "leap",
   "icon": "🦘",
   "name": "Leap",
-  "text": "Unlocks Leap (Q / U): jump up to 3 tiles ahead, over walls and enemies. 3s cooldown",
+  "text": "Jump up to 3 tiles ahead, over walls and enemies. 3s cooldown. Key: Q / U",
   "slot": "body",
   "mods": {
    "leapOn": {
     "add": 1
-   }
-  }
- },
- {
-  "id": "quickleap",
-  "icon": "⏫",
-  "name": "Spring Legs",
-  "text": "Leap recharges 40% faster",
-  "slot": "body",
-  "requires": "leap",
-  "mods": {
-   "leapCd": {
-    "mul": 0.6
-   }
-  }
- },
- {
-  "id": "stomp",
-  "icon": "🥾",
-  "name": "Stomp",
-  "text": "Landing a Leap hits nearby enemies for 2",
-  "slot": "body",
-  "requires": "leap",
-  "mods": {
-   "leapStomp": {
-    "add": 2
    }
   }
  },
@@ -205,58 +166,6 @@
     "add": 1
    }
   }
- },
- {
-  "id": "afterburn",
-  "icon": "🚀",
-  "name": "Afterburner",
-  "text": "Dash is +0.4 faster",
-  "mods": {
-   "dashMult": {
-    "add": 0.4
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "shockwave",
-  "icon": "📣",
-  "name": "Shockwave",
-  "text": "Ending a dash blasts nearby enemies",
-  "mods": {
-   "dashShock": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "trailmine",
-  "icon": "🧨",
-  "name": "Trail Mines",
-  "text": "Dash drops mines along its path",
-  "mods": {
-   "dashMines": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
- },
- {
-  "id": "volley",
-  "icon": "🎆",
-  "name": "Dash Volley",
-  "text": "Ending a dash fires shots in 4 directions",
-  "mods": {
-   "dashVolley": {
-    "add": 1
-   }
-  },
-  "slot": "weapon",
-  "requires": "dash"
  },
  {
   "id": "autofire",
@@ -364,7 +273,7 @@
  },
  {
   "id": "bigmine",
-  "icon": "🎆",
+  "icon": "🎇",
   "name": "Cluster Mines",
   "text": "Mines also fire 4 shots when they blow",
   "slot": "weapon",
@@ -552,6 +461,125 @@
   "requires": "dash",
   "mods": {
    "dashReset": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "quickhop",
+  "icon": "🐇",
+  "name": "Quick Feet",
+  "text": "Your movement ability recharges 40% faster. Sprinter stops for less time",
+  "slot": "move",
+  "requires": [
+   "wallhop",
+   "hopper",
+   "leap",
+   "dash",
+   "sprinter"
+  ],
+  "ranks": 2,
+  "mods": {
+   "moveHaste": {
+    "add": 0.4
+   }
+  }
+ },
+ {
+  "id": "longdash",
+  "icon": "🦿",
+  "name": "Long Haul",
+  "text": "Go further: longer Dash, Leap and Bounce +1 tile, Wall Phase through walls 1 tile thicker",
+  "slot": "move",
+  "requires": [
+   "dash",
+   "leap",
+   "bouncy",
+   "wallhop"
+  ],
+  "ranks": 2,
+  "mods": {
+   "moveLen": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "afterburn",
+  "icon": "🚀",
+  "name": "Afterburner",
+  "text": "Dash, Bounce and Leap are faster",
+  "slot": "move",
+  "requires": [
+   "dash",
+   "bouncy",
+   "leap"
+  ],
+  "mods": {
+   "dashMult": {
+    "add": 0.4
+   },
+   "bounceBoost": {
+    "add": 0.15
+   },
+   "leapSpeed": {
+    "add": 0.5
+   }
+  }
+ },
+ {
+  "id": "shockwave",
+  "icon": "📣",
+  "name": "Impact",
+  "text": "Ending a dash, leap, hop, phase or bounce blasts enemies near you",
+  "slot": "move",
+  "requires": [
+   "dash",
+   "leap",
+   "hopper",
+   "wallhop",
+   "bouncy"
+  ],
+  "mods": {
+   "moveShock": {
+    "add": 1.5
+   }
+  }
+ },
+ {
+  "id": "volley",
+  "icon": "🎆",
+  "name": "Starburst",
+  "text": "Ending a dash, leap, hop, phase or bounce fires shots in 4 directions",
+  "slot": "move",
+  "requires": [
+   "dash",
+   "leap",
+   "hopper",
+   "wallhop",
+   "bouncy"
+  ],
+  "mods": {
+   "moveVolley": {
+    "add": 4
+   }
+  }
+ },
+ {
+  "id": "trailmine",
+  "icon": "🎁",
+  "name": "Parting Gift",
+  "text": "Starting a dash, leap, hop, phase or bounce leaves a mine behind",
+  "slot": "move",
+  "requires": [
+   "dash",
+   "leap",
+   "hopper",
+   "wallhop",
+   "bouncy"
+  ],
+  "mods": {
+   "moveMine": {
     "add": 1
    }
   }

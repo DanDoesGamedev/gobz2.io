@@ -47,8 +47,8 @@ export function reverse(actor) {
 // The player moves while a direction is held (or autorun / a dash carries them). Like Pac-Man, a held
 // direction that is blocked keeps you going the way you were (so a wobbly finger in a corridor is harmless),
 // and the held direction is taken at the next junction that allows it.
-// opts: leaping() -> keep going over anything, dashing(), autorun(), hop() -> true if a wall hop was spent, can(x, y, dir) to restrict moves,
-//       bouncing() -> keep going, bounce(a) -> direction to bounce back, or null
+// opts: leaping() -> keep going over anything, dashing(), autorun(), hop() -> true if a Wall Phase was spent, hopDepth() -> tiles of wall it can cross,
+//       can(x, y, dir) to restrict moves, bouncing() -> keep going, bounce(a, want, open) -> direction to bounce to, or null (`open`: the way ahead is free)
 export function playerChooser(world, input, opts = {}) {
   const can = (x, y, d) => (opts.can ? opts.can(x, y, d) : canGo(world, x, y, d));
   return a => {
@@ -61,11 +61,12 @@ export function playerChooser(world, input, opts = {}) {
       const parts = PARTS[want], list = parts ? [want, ...(parts[1] === a.dir ? [parts[1], parts[0]] : parts)] : [want];
       for (const d of list) if (can(a.x, a.y, d)) return d;
     }
+    if (want && opts.bounce && DIRS[want] && !can(a.x, a.y, want)) { const d = opts.bounce(a, want, can(a.x, a.y, a.dir)); if (d) return d; }
     if ((want || opts.autorun?.() || opts.dashing?.()) && can(a.x, a.y, a.dir)) return a.dir;
-    if (want && opts.bounce) { const d = opts.bounce(a); if (d) return d; }
     if (want && opts.hop) {
       const [dx, dy] = DIRS8[want];
-      if (world.isWall(a.x + dx, a.y + dy) && !world.isWall(a.x + 2 * dx, a.y + 2 * dy) && opts.hop()) return want;
+      let n = 1; while (n <= opts.hopDepth() && world.isWall(a.x + n * dx, a.y + n * dy)) n++; // how thick is it?
+      if (n > 1 && n <= opts.hopDepth() + 1 && !world.isWall(a.x + n * dx, a.y + n * dy) && opts.hop()) return want;
     }
     return null;
   };

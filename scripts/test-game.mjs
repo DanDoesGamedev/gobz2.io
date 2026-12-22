@@ -165,6 +165,28 @@ test('Lance pulls back after a kill and cannot hit until it is ready', () => {
   fresh(['lance']); game.input.want = 'right'; run(0.05); foe(1, 0, 1); run(0.05); assert.equal(game.kills, 1); assert.ok(game.lanceCd > 1);
   const e = foe(1, 0, 99); run(0.05); assert.equal(e.hp, 99); game.input.want = null;
 });
+test('Wall Phase goes through one tile of wall, two with Long Haul', () => {
+  const cross = (perks, thick) => {
+    fresh(perks); const p = game.player, w = game.world; let spot;
+    for (let y = -30; y < 30 && !spot; y++) for (let x = -30; x < 30; x++) { let n = 1; while (w.isWall(x + n, y)) n++; if (!w.isWall(x, y) && n === thick + 1) { spot = [x, y]; break; } }
+    [p.x, p.y] = spot; p.dir = 'right'; p.t = 0; game.enemies = []; game.input.want = 'right'; run(0.6, () => { game.invuln = 1; }); game.input.want = null; return p.x > spot[0] + thick;
+  };
+  assert.ok(cross(['wallhop'], 1)); assert.ok(!cross(['wallhop'], 2)); assert.ok(cross(['wallhop', 'longdash'], 2));
+});
+test('Bouncy springs off a wall it is standing next to, and speeds up', () => {
+  fresh(['bouncy']); const p = game.player, w = game.world; game.enemies = [];
+  let spot; for (let y = -20; y < 20 && !spot; y++) for (let x = -20; x < 20; x++) if (!w.isWall(x, y) && w.isWall(x, y - 1) && !w.isWall(x + 1, y) && !w.isWall(x + 2, y)) { spot = [x, y]; break; }
+  Object.assign(p, { x: spot[0], y: spot[1], t: 0, dir: 'right' }); game.steer('up'); run(0.05);
+  assert.equal(game.bounceStacks, 1); assert.ok(p.x + p.t > spot[0], 'carries on the way it was going'); assert.ok(game.curSpeed > T.playerSpeed);
+  game.input.want = null; run(6, () => { game.enemies = []; }); assert.equal(game.bounceStacks, 0);
+});
+test('movement upgrades work on every movement ability', () => {
+  const hits = (body, act) => { fresh([body, 'shockwave']); const e = foe(0, 1, 99); act(); run(0.9, () => { game.invuln = 1; e.x = Math.round(game.player.x); e.y = Math.round(game.player.y); }); game.dashHeld = false; game.input.want = null; return 99 - e.hp; };
+  assert.ok(hits('dash', () => { game.dashHeld = true; }) > 1); assert.ok(hits('leap', () => { game.leapTap = true; }) >= 1.5);
+  assert.ok(hits('bouncy', () => { Object.assign(game.player, { x: 2, y: 1 }); game.steer('up'); }) >= 1.5);
+  fresh(['hopper', 'shockwave']); const e = foe(0, 0, 99); run(0.6); assert.ok(e.hp < 99);
+});
+
 // How much damage a build does to a ring of tough enemies in 8 seconds
 function damageOf(perks, seed = 3) {
   fresh(perks, seed); let dealt = 0; game.player.dir = 'right';
