@@ -6,6 +6,7 @@ import { drawCrown, drawEnemy, drawBodyFx, drawGoblin, drawTentacles, bodyPartic
 import { createBosses } from './js/bosses.js';
 import { createWeapons } from './js/weapons.js';
 import { createEnemies } from './js/enemies.js';
+import { createPerkView } from './js/perkview.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
 
 const load = f => fetch('data/' + f).then(r => r.json());
@@ -451,7 +452,6 @@ function gainPip() {
   while (game.xp >= xpNeeded(game.level)) { game.xp -= xpNeeded(game.level); game.level++; game.pending++; }
 }
 
-const SLOTS = [['body', 'Body'], ['weapon', 'Weapons']];
 const SLOT_LABEL = { body: 'BODY', weapon: 'WEAPON', move: 'MOVEMENT', passive: 'PASSIVE' };
 const slotSize = slot => (slot === 'weapon' ? tunables.weaponSlots : 1);
 const rankOf = id => game.perks.filter(p => p.id === id).length;
@@ -550,25 +550,21 @@ function pickPerk(p, out = null) { // `out`: the root to swap away when the slot
   game.screen = 'play'; weapons.pulse();
   hud();
 }
-// Tree screen: every perk by slot; owned / available / locked. Browse only; level-ups still offer 3 random available nodes.
-function renderTree() {
-  const node = p => { const st = perkState(p); return `<div class="node ${st}" title="${p.text}"><b>${p.icon} ${p.name}</b>${rankTag(p)}<small>${st === 'locked' || st === 'offline' ? (st === 'offline' ? 'offline: ' : '') + 'needs ' + (needs(p).length > 1 ? 'one of ' : '') + namesOf(needs(p)) : st === 'replace' ? 'swaps out ' + rootsOf(p.slot).map(r => r.name).join(' or ') : p.text}</small></div>`; };
-  const col = (title, rows, cls = '') => `<section class="${cls}"><h3>${title}</h3>${rows.join('')}</section>`;
-  const html = SLOTS.map(([slot, name]) => {
-    const roots = perkRows.filter(p => p.slot === slot && !p.requires);
-    const branches = roots.map(r => `<div class="branch">${node(r)}<div class="kids">${perkRows.filter(c => needs(c)[0] === r.id).map(node).join('')}</div></div>`);
-    return col(`${name} <em>${rootsOf(slot).map(r => r.name).join(' + ') || 'empty'}</em>`, branches);
-  });
-  html.push(col('Passive <em>unlimited</em>', perkRows.filter(p => p.slot === 'passive').map(node), 'wide'));
-  $('treeBody').innerHTML = html.join(''); $('treeStats').innerHTML = statChips();
-}
+const perkView = createPerkView({ game, perkRows, perkById, rankOf, perkState, needs, statLines, statChips, slotLabel: SLOT_LABEL, weaponSlots: tunables.weaponSlots });
+// Tree screen: every perk. Browse only; level-ups offer three.
 let treeFrom = null;
 function toggleTree() {
   if ($('treeView').hidden) {
     if (game.screen !== 'play' && game.screen !== 'perk') return;
-    treeFrom = game.screen; game.screen = 'tree'; renderTree(); $('treeView').hidden = false;
-  } else if (game.screen === 'tree') { $('treeView').hidden = true; game.screen = treeFrom; }
+    treeFrom = game.screen; game.screen = 'tree'; perkView.tree($('treeBody')); perkView.stats($('treeStats')); $('treeView').hidden = false; $('treeView').scrollTop = 0; $('btnTree').textContent = '✕';
+  } else if (game.screen === 'tree') { $('treeView').hidden = true; game.screen = treeFrom; $('btnTree').textContent = '🌳'; }
 }
+// Paused: your build as a hex flower beside the menu, which keeps its own space (see #build in index.html)
+function showBuild(on) {
+  document.body.classList.toggle('paused', on); perkView.hideTip();
+  if (on) { perkView.stats($('buildStats')); perkView.flower($('flower')); }
+}
+addEventListener('resize', () => { if (document.body.classList.contains('paused')) perkView.flower($('flower')); });
 $('btnTree').addEventListener('click', toggleTree);
 $('btnTreeClose').addEventListener('click', toggleTree);
 $('btnReroll').addEventListener('click', () => { if (game.rerolls > 0) { game.rerolls--; rollOffer(); } });
@@ -626,7 +622,8 @@ addEventListener('keydown', e => {
   if (DASH_KEYS.includes(e.code)) { game.dashHeld = true; startDash(); e.preventDefault(); }
   if (BLAST_KEYS.includes(e.code)) { game.blastHeld = game.blastTap = true; e.preventDefault(); }
   if (LEAP_KEYS.includes(e.code)) { game.leapHeld = game.leapTap = true; e.preventDefault(); }
-  if (e.code === 'KeyT' || e.code === 'Tab') { toggleTree(); e.preventDefault(); }
+  if (e.code === 'KeyT' || (e.code === 'Tab' && game.screen === 'play')) { toggleTree(); e.preventDefault(); }
+  if (e.code === 'Escape' && game.screen === 'tree') { toggleTree(); e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'Space') && game.screen === 'title') play();
 });
 addEventListener('keyup', e => {
@@ -1135,7 +1132,8 @@ function renderMeta() {
 renderMeta();
 
 window.DDGDMenu?.setup({
-  playing: () => game.screen !== 'title' && $('library').hidden,
+  playing: () => !['title', 'tree', 'over'].includes(game.screen) && $('library').hidden, // Esc closes the tree itself
+  onPause: () => showBuild(true), onResume: () => showBuild(false),
   settings: [
     { label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() },
     ...[['music', 'Music'], ['sfx', 'Effects']].map(([kind, name]) => ({ label: () => `${name} volume: ${Math.round(audio.vol[kind] * 100)}%`, click: () => stepVolume(kind) })),
