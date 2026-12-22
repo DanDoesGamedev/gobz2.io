@@ -50,6 +50,21 @@ test('enemies arrive over time, and faster when you camp', () => {
   const still = arrivals(false), moving = arrivals(true);
   assert.ok(moving >= 1, `moving ${moving}`); assert.ok(still > moving, `still ${still} vs moving ${moving}`);
 });
+test('a Spectre comes straight through walls', () => {
+  fresh(); const e = foe(0, 0, 9); game.setBody(e, 'spectre');
+  Object.assign(e, { x: -4, y: 0, row: { ...e.row, behaviour: 'chase', sight: 99 } });
+  let inWall = false; run(6, () => { game.hp = 3; inWall ||= game.world.isWall(e.x, e.y); });
+  assert.ok(inWall);
+});
+test('a Balloon pops after a delay and hurts you if you stay', () => {
+  fresh(); const e = foe(1, 0); game.setBody(e, 'balloon'); game.damage(e, 9);
+  assert.equal(game.hazards.length, 1); assert.equal(game.hp, 3);
+  run(0.8); assert.equal(game.hp, 2); assert.equal(game.hazards.length, 0);
+});
+test('touching a Snake tail hurts', () => {
+  fresh(); const e = foe(3, 0, 9); game.setBody(e, 'tail'); e.trail = [{ x: 6, y: 3 }, { x: 3, y: 3 }];
+  run(0.05); assert.equal(game.hp, 2);
+});
 
 let bad = 0;
 for (const [name, f] of tests) {

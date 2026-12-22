@@ -124,5 +124,6 @@
   "spawnMax": 18,
   "spawnMinDist": 8,
   "spawnMaxDist": 15,
-  "huntSight": 30
+  "huntSight": 30,
+  "hazardDamage": 2
 }
