@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './sim/headless.mjs';
 
-const { game } = await loadGame({ save: { 'gobz:meta': '{"bestDepth":99,"totalKills":9999,"runs":1}' } }); // everything unlocked
+const { game } = await loadGame({ save: { 'gobz:meta': '{"bestDepth":99,"totalKills":9999,"runs":99,"bosses":99}' } }); // everything unlocked
 const T = game.tunables;
 const tests = [];
 const test = (name, f) => tests.push([name, f]);
@@ -158,6 +158,11 @@ test('Cinder lights a circle instead of touching you; Slider rushes down its lin
   fresh(); const c = meet('cinder', 1, 0); run(0.05); assert.equal(game.hazards.length, 1); assert.ok(!game.enemies.includes(c)); assert.equal(game.hp, 3);
   fresh(); const s = meet('slider', 2, 0); run(0.1); assert.ok(s.aim > 0); game.invuln = 9; run(0.7); assert.ok(s.rushing > 0 || s.x < 4);
   fresh(); const a = meet('skull', 2, 0); run(0.02); const slow = a.curSp; meet('shaman', 2, 1); run(0.02); assert.ok(a.curSp > slow * 1.3);
+});
+test('characters unlock by runs, bosses and library, and stay open', () => {
+  const c = game.characters.find(q => q.id === 'eyesac'); assert.deepEqual(Object.keys(c.unlock), ['runs']);
+  const kinds = new Set(game.characters.filter(q => q.unlock).map(q => Object.keys(q.unlock)[0])); assert.ok(kinds.size >= 4, [...kinds].join());
+  const open = game.meta.open; game.meta.open = []; game.meta.runs = 2; fresh(); game.hp = 1; foe(0, 0, 9); run(0.1); assert.ok(game.meta.open.includes('eyesac')); game.meta.open = open;
 });
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);

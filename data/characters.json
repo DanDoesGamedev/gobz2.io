@@ -42,7 +42,7 @@
    "shoot"
   ],
   "unlock": {
-   "depth": 5
+   "runs": 3
   },
   "look": {
    "ears": "round",
@@ -98,7 +98,7 @@
    "guard"
   ],
   "unlock": {
-   "kills": 150
+   "library": 25
   },
   "look": {
    "ears": "none",
@@ -116,7 +116,7 @@
    "shoot"
   ],
   "unlock": {
-   "depth": 12
+   "runs": 8
   },
   "look": {
    "ears": "round",
@@ -154,7 +154,7 @@
    "lance"
   ],
   "unlock": {
-   "kills": 300
+   "library": 45
   },
   "look": {
    "ears": "none",
@@ -172,7 +172,7 @@
    "dash"
   ],
   "unlock": {
-   "depth": 10
+   "bosses": 1
   },
   "look": {
    "ears": "long",
@@ -190,7 +190,7 @@
    "minions"
   ],
   "unlock": {
-   "kills": 100
+   "library": 65
   },
   "look": {
    "ears": "round",
@@ -209,7 +209,7 @@
    "chain"
   ],
   "unlock": {
-   "kills": 220
+   "bosses": 8
   },
   "look": {
    "ears": "none",
