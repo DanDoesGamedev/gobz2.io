@@ -88,7 +88,7 @@
   "ambientMax": 120,
   "blastCd": 8,
   "blastDamage": 2,
-  "shieldCd": 12,
+  "shieldCd": 8,
   "hopCd": 6,
   "dpadDead": 0.12,
   "dpadSwitch": 1.25,
@@ -154,5 +154,15 @@
   "exitDepth": 12,
   "exitMinDist": 14,
   "exitMaxDist": 26,
-  "exitScore": 2000
+  "exitScore": 2000,
+  "power": 1,
+  "haste": 1,
+  "area": 1,
+  "range": 1,
+  "count": 0,
+  "weaponSlots": 2,
+  "mineMax": 14,
+  "barrierRadius": 0.75,
+  "barrierDamage": 6,
+  "projectTiles": 2.5
 }

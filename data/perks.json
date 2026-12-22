@@ -200,13 +200,13 @@
   "id": "mine",
   "icon": "💣",
   "name": "Mines",
-  "text": "Drop a mine every 15 pips",
+  "text": "Weapon: drops a mine every 15 pips. No button",
   "mods": {
    "mineOn": {
     "add": 1
    }
   },
-  "slot": "defense"
+  "slot": "weapon"
  },
  {
   "id": "refund",
@@ -299,8 +299,8 @@
   "id": "barrier",
   "icon": "🔰",
   "name": "Barrier",
-  "text": "Blocks one hit, recharges after 12s",
-  "slot": "defense",
+  "text": "Weapon: a bubble that kills what touches it and blocks one hit, then recharges in 8s. No button",
+  "slot": "weapon",
   "mods": {
    "shieldOn": {
     "add": 1
@@ -312,7 +312,7 @@
   "icon": "⏩",
   "name": "Quick Barrier",
   "text": "Barrier recharges 40% faster",
-  "slot": "defense",
+  "slot": "weapon",
   "requires": "barrier",
   "mods": {
    "shieldCd": {
@@ -325,7 +325,7 @@
   "icon": "🎇",
   "name": "Big Mines",
   "text": "Mine blasts reach further and hit harder",
-  "slot": "defense",
+  "slot": "weapon",
   "requires": "mine",
   "mods": {
    "mineRadius": {
@@ -340,8 +340,8 @@
   "id": "blast",
   "icon": "🌀",
   "name": "Blast",
-  "text": "Unlocks Blast (E / L): ring that hits nearby enemies, 8s cooldown",
-  "slot": "active",
+  "text": "Weapon (E / L): a ring that hits everything near you. 8s cooldown",
+  "slot": "weapon",
   "mods": {
    "blastOn": {
     "add": 1
@@ -353,7 +353,7 @@
   "icon": "🌋",
   "name": "Big Blast",
   "text": "Blast hits harder and recharges 30% faster",
-  "slot": "active",
+  "slot": "weapon",
   "requires": "blast",
   "mods": {
    "blastDamage": {

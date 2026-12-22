@@ -1,0 +1,200 @@
+// Every weapon in one place. Weapons never read their own upgrade stats: they all scale with the same shared ones, so any
+// stat perk helps any build. Each weapon decides what a stat means for it (see specs/design.md, "Shared stats").
+//   power  damage      haste  cooldowns and swing speed      area  size, radius, arc      range  length, distance      count  one more
+import { actorPos } from './actors.js';
+import { faceVec } from './maze.js';
+import { drawGoblin } from './sprites.js';
+
+const TAU = Math.PI * 2;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); // angle folded into -PI..PI
+
+// `api` is what the game lends: { game, stat, tunables, damageEnemy, ring, burst, sfx }
+export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burst, sfx }) {
+  const has = id => stat(id) > 0;
+  const cd = base => base / stat('haste'), size = base => base * stat('area'), reach = base => base * stat('range');
+  const extra = () => Math.round(stat('count'));
+  const girth = e => (e.boss ? 0.5 : 0); // bosses are easier to hit
+  const facing = () => { const [x, y] = faceVec(game.player.dir); return Math.atan2(y, x); };
+  const wallBetween = (a, b) => { const n = Math.ceil(dist(a, b) * 2); for (let i = 1; i < n; i++) if (game.world.isWall(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.y + (b.y - a.y) * i / n))) return true; return false; };
+  const shake = v => { game.shake = Math.max(game.shake, v); };
+
+  // Every weapon hit goes through here.
+  function hit(e, base) { damageEnemy(e, base * stat('power')); }
+  function blastAt(p, r, base) { ring(p.x, p.y, r); for (const e of [...game.enemies]) if (dist(actorPos(e), p) <= r + girth(e)) hit(e, base); }
+  function refund(s) { for (const k of ['dashCd', 'shootCd', 'swordCd', 'blastCd', 'mineT', 'lanceCd', 'shieldT']) game[k] -= s; }
+  const later = (t, run) => game.queue.push({ t, run });
+
+  // --- Shoot
+  function fireShot(x, y, ang) { game.shots.push({ x, y, vx: Math.cos(ang) * T.shotSpeed, vy: Math.sin(ang) * T.shotSpeed, life: reach(T.shotLife), pierce: Math.round(stat('pierce')), hit: new Set() }); }
+  function shoot(pp, ang) {
+    fireShot(pp.x, pp.y, ang);
+    for (let i = 1, n = Math.round(stat('splitShots')) + extra(); i <= n; i++) fireShot(pp.x, pp.y, ang + (i % 2 ? 1 : -1) * 0.3 * Math.ceil(i / 2));
+    game.shootCd = cd(stat('shootCd')); game.shootFlash = 0.15; sfx('pick');
+  }
+  function updateShots(dt) {
+    for (const s of game.shots) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (game.world.isWall(Math.round(s.x), Math.round(s.y))) s.life = 0;
+      if (s.life <= 0) continue;
+      for (const e of [...game.enemies]) {
+        if (s.hit.has(e) || dist(actorPos(e), s) >= size(0.45) + 0.1 + girth(e)) continue;
+        s.hit.add(e); hit(e, stat('shootDamage'));
+        if (has('shotShock')) blastAt(s, size(1.4), stat('shotShock'));
+        if (s.pierce-- <= 0) { s.life = 0; break; }
+      }
+    }
+    game.shots = game.shots.filter(s => s.life > 0);
+  }
+
+  // --- Sword: strikes straight ahead, stopped by walls
+  function swing(pp) {
+    const [fx, fy] = faceVec(game.player.dir), max = reach(stat('swordLen')); let len = 0;
+    while (len < max && !game.world.isWall(Math.round(pp.x + fx * (len + 0.5)), Math.round(pp.y + fy * (len + 0.5)))) len += 0.5;
+    for (const e of [...game.enemies]) {
+      const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
+      if (along >= -0.2 && along <= len + 0.3 + girth(e) && side <= size(0.6) + girth(e)) hit(e, stat('swordDamage'));
+    }
+    game.swings.push({ x: pp.x, y: pp.y, fx, fy, len, life: 0.22 });
+    game.swordCd = cd(stat('swordCd')); sfx('dash'); shake(0.06);
+  }
+
+  // --- Lance: a spear ahead of you; hits scale with how fast you are going
+  function updateLance(dt, pp) {
+    for (const e of game.enemies) e.lanceCd = Math.max(0, (e.lanceCd || 0) - dt);
+    if (!has('lanceOn') || game.curSpeed <= 0) return;
+    const [fx, fy] = faceVec(game.player.dir), len = reach(stat('lanceLen'));
+    for (const e of [...game.enemies]) {
+      if (e.lanceCd > 0) continue;
+      const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
+      if (along >= 0 && along <= len + 0.3 + girth(e) && side <= size(0.5) + girth(e)) { e.lanceCd = T.hitCooldown; hit(e, stat('lanceDamage') * game.curSpeed / T.playerSpeed); shake(0.05); }
+    }
+  }
+
+  // --- Blast: a ring around you. Range throws it ahead; count repeats it.
+  function blast(pp) {
+    game.blastCd = cd(stat('blastCd'));
+    const go = k => { const p = actorPos(game.player), a = facing(), d = (stat('range') - 1) * T.projectTiles; blastAt({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d }, size(T.shockRadius), stat('blastDamage') * k); sfx('boom'); shake(0.15); };
+    go(1); for (let i = 1; i <= extra(); i++) later(0.25 * i, () => go(0.6));
+  }
+
+  // --- Mines
+  function dropMine(p) { game.mines.push({ x: p.x, y: p.y }); if (game.mines.length > T.mineMax) game.mines.shift(); }
+  function onPip() { if (has('mineOn') && game.pips % T.mineEvery === 0) dropMine(game.player); }
+  function updateMines() {
+    for (const m of [...game.mines]) {
+      if (!game.enemies.some(e => dist(actorPos(e), m) < reach(0.8) + girth(e))) continue;
+      game.mines.splice(game.mines.indexOf(m), 1); sfx('boom'); burst(m.x, m.y, '#ef4444', 14); blastAt(m, size(stat('mineRadius')), stat('mineDamage'));
+    }
+  }
+
+  // --- Barrier: a bubble with charges. It hits whatever touches it, blocks one hit of anything else, then recharges.
+  const barrierMax = () => (has('shieldOn') ? 1 + extra() : 0);
+  const barrierAt = pp => { const a = facing(), d = (stat('range') - 1) * T.projectTiles; return { x: pp.x + Math.cos(a) * d, y: pp.y + Math.sin(a) * d, r: size(T.barrierRadius) }; };
+  function spendBarrier() {
+    if (game.shields <= 0) return false;
+    if (game.shields === barrierMax()) game.shieldT = cd(stat('shieldCd'));
+    game.shields--; return true;
+  }
+  function updateBarrier(dt, pp) {
+    const max = barrierMax();
+    if (game.shields > max) game.shields = max;
+    if (game.shields < max && (game.shieldT -= dt) <= 0) { game.shields++; game.shieldT = cd(stat('shieldCd')); sfx('pick'); }
+    if (game.shields <= 0) return;
+    const b = barrierAt(pp), e = game.enemies.find(q => dist(actorPos(q), b) < b.r + 0.35 + girth(q) && !(q.hitCd > 0));
+    if (!e) return;
+    e.hitCd = T.hitCooldown; spendBarrier(); ring(b.x, b.y, b.r + 0.6); sfx('hit'); shake(0.08); game.invuln = Math.max(game.invuln, 0.3); hit(e, stat('barrierDamage'));
+  }
+  // Called when something would cost a heart. Returns true if the barrier took it.
+  function absorb() {
+    if (!spendBarrier()) return false;
+    game.invuln = 0.6; sfx('hit'); blastAt(actorPos(game.player), size(T.barrierRadius) + 0.4, stat('barrierDamage')); return true;
+  }
+
+  // --- Minions: follow and bite
+  function updateMinions(dt, pp) {
+    const want = has('minionCount') ? Math.round(stat('minionCount')) + extra() : 0, pack = game.minions;
+    while (pack.length < want) pack.push({ x: pp.x, y: pp.y, cd: 0, dir: 'right' });
+    pack.length = want;
+    pack.forEach((m, i) => {
+      m.cd = Math.max(0, m.cd - dt);
+      // bite the nearest enemy you can see from the player, otherwise fall in behind them
+      let goal = null, best = reach(T.minionSight);
+      if (m.cd <= 0) for (const e of game.enemies) { const ep = actorPos(e), d = dist(ep, pp); if (d < best) { best = d; goal = { ...ep, e }; } }
+      const a = game.time * 1.5 + i * TAU / want;
+      goal ||= { x: pp.x + Math.cos(a) * 0.95, y: pp.y + Math.sin(a) * 0.95 };
+      const d = dist(goal, m), step = Math.min(d, T.minionSpeed * dt * Math.max(1, d / 3));
+      if (d > 1e-3) {
+        const dx = goal.x - m.x, dy = goal.y - m.y;
+        m.x += dx / d * step; m.y += dy / d * step;
+        if (d > 0.2) m.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      }
+      if (goal.e && dist(goal, m) < 0.45 + girth(goal.e)) { m.cd = cd(T.minionCd); hit(goal.e, stat('minionDamage')); }
+    });
+  }
+
+  // --- Chain Ball: orbits, faster while you move
+  function updateChain(dt, pp) {
+    const n = has('chainOn') ? 1 + extra() : 0, len = reach(stat('chainLen'));
+    game.ballAng = (game.ballAng || 0) + stat('haste') * dt * (T.chainSpin + (game.curSpeed > 0 ? T.chainSpinMove * game.curSpeed / T.playerSpeed : 0));
+    game.balls = Array.from({ length: n }, (_, i) => { const a = game.ballAng + i * TAU / n; return { x: pp.x + Math.cos(a) * len, y: pp.y + Math.sin(a) * len }; });
+    if (n) for (const e of [...game.enemies]) {
+      e.ballCd = Math.max(0, (e.ballCd || 0) - dt);
+      const ep = actorPos(e);
+      if (e.ballCd > 0 || !game.balls.some(b => dist(ep, b) < size(0.4) + 0.35 + girth(e))) continue;
+      e.ballCd = T.hitCooldown; hit(e, stat('chainDamage')); shake(0.05);
+    }
+  }
+
+  return {
+    hit, blastAt, absorb, refund, onPip, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
+    reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
+    update(dt, pp) {
+      for (const k of ['shootCd', 'swordCd', 'dashCd', 'blastCd', 'lanceCd']) game[k] = Math.max(0, game[k] - dt);
+      for (const q of game.queue) if ((q.t -= dt) <= 0) q.run();
+      game.queue = game.queue.filter(q => q.t > 0);
+      if (has('blastOn') && game.blastCd <= 0 && (game.blastHeld || game.blastTap)) blast(pp);
+      updateBarrier(dt, pp); updateLance(dt, pp); updateMinions(dt, pp); updateChain(dt, pp);
+      const fire = game.fireHeld || game.fireTap;
+      if (has('swordOn') && game.swordCd <= 0 && fire) swing(pp);
+      if (has('shootOn') && game.shootCd <= 0) {
+        let best = null, bd = reach(T.autoRange);
+        if (has('autofire')) for (const e of game.enemies) { const d = dist(e, pp); if (d < bd) { bd = d; best = e; } }
+        if (best) shoot(pp, Math.atan2(best.y - pp.y, best.x - pp.x)); else if (fire) shoot(pp, facing());
+      }
+      game.fireTap = game.blastTap = false;
+      for (const sw of game.swings) sw.life -= dt;
+      game.swings = game.swings.filter(sw => sw.life > 0);
+      updateShots(dt); updateMines();
+    },
+    // World layer: everything that is not attached to the player's body
+    draw(ctx, ox, oy, cell, pp, halo, t) {
+      const sx = x => ox + (x + 0.5) * cell, sy = y => oy + (y + 0.5) * cell, disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+      ctx.globalAlpha = 1;
+      for (const m of game.mines) { const x = sx(m.x), y = sy(m.y), r = cell * 0.22; ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ef4444' : '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.fill(); }
+      for (const s of game.shots) { halo('#fff7ae', sx(s.x), sy(s.y), cell * size(0.6)); ctx.fillStyle = '#fff7ae'; disc(sx(s.x), sy(s.y), cell * size(0.12)); }
+      for (const sw of game.swings) {
+        const f = sw.life / 0.22, x0 = sx(sw.x), y0 = sy(sw.y);
+        ctx.save(); ctx.globalAlpha = f; ctx.lineCap = 'round'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = cell * 0.5 * f;
+        ctx.beginPath(); ctx.moveTo(x0 + sw.fx * cell * 0.4, y0 + sw.fy * cell * 0.4); ctx.lineTo(x0 + sw.fx * cell * (sw.len + 0.2), y0 + sw.fy * cell * (sw.len + 0.2)); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = cell * 0.18 * f; ctx.stroke(); ctx.restore();
+      }
+      for (const b of game.balls) {
+        ctx.fillStyle = '#94a3b8'; for (let i = 1; i < 5; i++) disc(sx(pp.x + (b.x - pp.x) * i / 5), sy(pp.y + (b.y - pp.y) * i / 5), cell * 0.07);
+        const r = cell * size(0.28);
+        ctx.save(); ctx.translate(sx(b.x), sy(b.y)); ctx.rotate(game.ballAng * 2); ctx.fillStyle = '#cbd5e1';
+        for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.28); ctx.lineTo(r * 1.5, 0); ctx.lineTo(r * 0.7, r * 0.28); ctx.fill(); }
+        ctx.fillStyle = '#64748b'; disc(0, 0, r); ctx.restore();
+      }
+      for (const m of game.minions) drawGoblin(ctx, sx(m.x), sy(m.y) + Math.sin(t * 9 + m.x) * cell * 0.04, cell * size(0.21), m.dir, '#fb7185', m.cd > 0 ? 0.1 : 0.4 + 0.3 * Math.sin(t * 12), t, { ears: 'long', eyes: 1 });
+      if (has('shieldOn')) { // Barrier: solid while charged, a filling ring while it recharges
+        const b = barrierAt(pp), x = sx(b.x), y = sy(b.y), r = cell * b.r;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(2, cell / 9);
+        for (let i = 0; i < game.shields; i++) { ctx.globalAlpha = 0.75 - i * 0.15; ctx.beginPath(); ctx.arc(x, y, r + i * cell * 0.1, 0, TAU); ctx.stroke(); }
+        if (game.shields > 0) { ctx.globalAlpha = 0.12; ctx.fillStyle = '#38bdf8'; disc(x, y, r); }
+        else { ctx.globalAlpha = 0.4; ctx.setLineDash([cell / 8, cell / 8]); ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - game.shieldT / cd(stat('shieldCd')))); ctx.stroke(); ctx.setLineDash([]); }
+        ctx.globalAlpha = 1;
+      }
+    },
+  };
+}
