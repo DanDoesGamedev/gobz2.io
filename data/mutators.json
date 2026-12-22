@@ -28,5 +28,65 @@
   "behaviour": "lurk",
   "sight": 7,
   "icon": "🗿"
+ },
+ {
+  "id": "showtime",
+  "name": "Showtime",
+  "text": "Lights, curtain, crowd: score counts double.",
+  "scoreMul": 2,
+  "filter": "saturate(1.6) contrast(1.08)",
+  "overlay": "stage",
+  "icon": "🎭"
+ },
+ {
+  "id": "nostalgia",
+  "name": "Nostalgia",
+  "text": "Four shades of green, chip music, and everything 10% slower.",
+  "speedMul": 0.9,
+  "filter": "grayscale(1) sepia(1) hue-rotate(48deg) saturate(2.4) contrast(1.1)",
+  "overlay": "scanlines",
+  "wave": "square",
+  "icon": "🕹️"
+ },
+ {
+  "id": "noir",
+  "name": "Noir",
+  "text": "The colour is gone. Enemies see only half as far.",
+  "sightMul": 0.5,
+  "filter": "grayscale(1) contrast(1.3)",
+  "overlay": "vignette",
+  "icon": "🎬"
+ },
+ {
+  "id": "fever",
+  "name": "Fever Dream",
+  "text": "Colours drift. Pips give 50% more XP.",
+  "xpMul": 1.5,
+  "overlay": "fever",
+  "icon": "🌈"
+ },
+ {
+  "id": "popcorn",
+  "name": "Popcorn",
+  "text": "Every enemy pops a moment after it dies. Stand back.",
+  "popRadius": 1.7,
+  "popFuse": 0.7,
+  "icon": "🍿"
+ },
+ {
+  "id": "giants",
+  "name": "Giants",
+  "text": "Enemies are huge and slow.",
+  "enemyScale": 1.6,
+  "enemySpeedMul": 0.7,
+  "icon": "🦣"
+ },
+ {
+  "id": "goldrush",
+  "name": "Gold Rush",
+  "text": "Pips give double XP, but enemies are 30% faster.",
+  "xpMul": 2,
+  "enemySpeedMul": 1.3,
+  "icon": "💰"
  }
 ]

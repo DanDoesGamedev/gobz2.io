@@ -61,7 +61,7 @@ const $ = id => document.getElementById(id);
 const game = { screen: 'title', world: null, player: null, input: { want: null, held: [] }, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, hopCd: 0, jumpT: 0, jumpCd: 0, bounceLeft: 0, bounceStacks: 0, bounceAnim: 0, pauseT: 0, tileCount: 0, trail: [], swings: [], shield: false, shieldT: 0, fireHeld: false, dashHeld: false, blastHeld: false, score: 0, depth: 0, seed: 0, level: 1, xp: 0, pips: 0, rerolls: 0, perks: [], pending: 0, offer: [], hp: 0, invuln: 0, time: 0, mutator: null, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, lit: {}, amb: [], kills: 0, best: Number(localStorage.getItem('gobz:best')) || 0, cam: { x: 0, y: 0 } };
 window.gobz = game; // for tests
 
-const playerInfo = () => ({ x: game.player.x, y: game.player.y, dir: game.player.dir, power: game.power, sightMul: Math.max(0.1, 1 - stat('stealth')) }); // stealth shrinks how far enemies see you
+const playerInfo = () => ({ x: game.player.x, y: game.player.y, dir: game.player.dir, power: game.power, sightMul: Math.max(0.1, 1 - stat('stealth')) * mut('sightMul') }); // stealth shrinks how far enemies see you
 function newRun() {
   const param = Number(new URLSearchParams(location.search).get('seed'));
   game.seed = param || (Math.random() * 2 ** 31) | 0;
@@ -133,15 +133,18 @@ function spikeState(trap) {
 }
 
 function rollMutator() {
-  game.mutator = null;
-  if (Math.random() < tunables.mutatorChance) {
-    game.mutator = mutRows[Math.floor(Math.random() * mutRows.length)];
-    discover('mut:' + game.mutator.id, game.mutator.name + ' mutator');
-    toast(`Mutator: ${game.mutator.name}. ${game.mutator.text}`); audio.sfx('levelup');
-  }
+  setMutator(Math.random() < tunables.mutatorChance ? mutRows[Math.floor(Math.random() * mutRows.length)] : null);
+}
+function setMutator(m) {
+  game.mutator = m; showMutatorLook();
+  if (m) { discover('mut:' + m.id, m.name + ' mutator'); toast(`Mutator: ${m.name}. ${m.text}`); audio.sfx('levelup'); }
   hudKey = '';
   hud();
 }
+const mut = (key, base = 1) => game.mutator?.[key] ?? base; // a mutator's multiplier, or 1
+// Visual filters: `filter` is a CSS filter on the maze, `overlay` names a layer styled in index.html. The HUD stays readable.
+function showMutatorLook() { canvas.style.filter = game.mutator?.filter || ''; $('fx').dataset.fx = game.mutator?.overlay || ''; canvas.dataset.fx = game.mutator?.overlay || ''; }
+function biomeMusic(b) { audio.setMusic(game.mutator?.wave ? { ...b.music, wave: game.mutator.wave } : b.music); }
 
 function spawnEnemies(c) {
   if (!c.ring) return;
@@ -359,10 +362,11 @@ function killEnemy(i, ep) {
     m.choose = enemyChooser(game.world, m.row, playerInfo);
     game.enemies.push(m);
   }
-  if (e.body?.popRadius) addHazard(ep.x, ep.y, e.body.popRadius, e.body.popFuse, e.row.color);
+  const pop = [e.body, game.mutator].find(q => q?.popRadius);
+  if (pop) addHazard(ep.x, ep.y, pop.popRadius, pop.popFuse, e.row.color);
   burst(ep.x, ep.y, e.row.color, 34, true); ring(ep.x, ep.y, 1.1); game.shake = Math.max(game.shake, 0.08);
   const rf = stat('killRefund'); game.dashCd -= rf; game.shootCd -= rf; game.blastCd -= rf;
-  game.kills++; game.score += tunables.killScore; game.xp += tunables.killXp;
+  game.kills++; game.score += tunables.killScore * mut('scoreMul'); game.xp += tunables.killXp;
   hud();
 }
 
@@ -392,7 +396,7 @@ function play() {
   audio.init();
   newRun();
   audio.setIntensity(0);
-  audio.setMusic(game.world.biomeAtTile(3, 3).music);
+  biomeMusic(game.world.biomeAtTile(3, 3)); showMutatorLook();
   game.screen = 'play';
   document.body.classList.add('playing');
   $('title').hidden = true;
@@ -412,6 +416,7 @@ function stat(name) {
 }
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
 game.characters = charRows; game.setCharacter = id => { charId = id; };
+game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -426,7 +431,7 @@ function snapToWall() { // Gecko: hop to the nearest tile that touches a wall
   }
 }
 function gainPip() {
-  game.score += tunables.pipScore;
+  game.score += tunables.pipScore * mut('scoreMul');
   game.pips++;
   if (game.pips % tunables.rerollEvery === 0) game.rerolls++;
   audio.sfx('pip');
@@ -434,7 +439,7 @@ function gainPip() {
   if (stat('mineOn') > 0 && game.pips % tunables.mineEvery === 0) game.mines.push({ x: game.player.x, y: game.player.y });
   if (game.pips % tunables.heartEvery === 0) spawnPickup('heart');
   if (game.pips % tunables.powerEvery === 0) spawnPickup('power');
-  game.xp += tunables.pipXp * stat('xpMul');
+  game.xp += tunables.pipXp * stat('xpMul') * mut('xpMul');
   while (game.xp >= xpNeeded(game.level)) { game.xp -= xpNeeded(game.level); game.level++; game.pending++; }
 }
 
@@ -670,7 +675,7 @@ function update(dt) {
     const ring = world.ringAtTile(p.x, p.y);
     if (ring > game.depth) { game.depth = ring; audio.setIntensity(ring); game.score += tunables.depthBonus; if (ring % tunables.biomeSpan === 0) rollMutator(); }
     world.around(p.x, p.y, tunables.loadRadius, tunables.keepRadius);
-    audio.setMusic(world.biomeAtTile(p.x, p.y).music);
+    biomeMusic(world.biomeAtTile(p.x, p.y));
     hud();
   });
   const pp = actorPos(player), d = faceVec(player.dir);
@@ -706,7 +711,7 @@ function update(dt) {
         else e.blinkT = 0.3;
       }
     }
-    e.curSp = sp * tunables.enemySpeedMul * (game.mutator?.speedMul || 1);
+    e.curSp = sp * tunables.enemySpeedMul * mut('speedMul') * mut('enemySpeedMul');
     advance(e, e.curSp * dt, e.choose);
     if (e.body?.tail) { // Snake body: remember where the head has been
       const q = actorPos(e), last = (e.trail ||= [])[0];
@@ -740,7 +745,7 @@ function update(dt) {
   for (let i = game.enemies.length - 1; i >= 0; i--) {
     const e = game.enemies[i], ep = actorPos(e);
     e.hitCd = Math.max(0, e.hitCd - dt);
-    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) >= tunables.hitRadius + (game.dashing ? stat('dashReach') : 0)) continue;
+    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini ? 1 : Math.sqrt(mut('enemyScale'))) + (game.dashing ? stat('dashReach') : 0)) continue;
     if (stat('spikyOn') > 0 && e.hitCd <= 0 && game.power <= 0) { // Spiky: touching hurts them
       e.hitCd = tunables.hitCooldown; e.hp -= tunables.spikeDamage; burst(ep.x, ep.y, e.row.color, 6); audio.sfx('kill');
       if (e.hp <= 0) { killEnemy(i, ep); continue; }
@@ -867,7 +872,7 @@ function draw() {
   for (const e of game.enemies) {
     const ep = actorPos(e), ex = ox + (ep.x + 0.5) * cell, ey = oy + (ep.y + 0.5) * cell;
     if (ex < -cell || ey < -cell || ex > canvas.width + cell || ey > canvas.height + cell) continue;
-    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : 0.4);
+    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : 0.4) * mut('enemyScale');
     if (e.body) halo(e.row.color, ex, ey, cell * 1.3); // only modified enemies carry their own light
     if (e.trail) for (let i = e.trail.length - 1; i > 0; i--) { ctx.fillStyle = i % 2 ? e.row.color : '#f8fafc'; ctx.beginPath(); ctx.arc(ox + (e.trail[i].x + 0.5) * cell, oy + (e.trail[i].y + 0.5) * cell, cell * (0.28 - 0.025 * i), 0, 7); ctx.fill(); }
     ctx.globalAlpha = idle ? 0.6 : e.body?.phase ? 0.55 : (e.body?.id === 'blinker' && e.blinkT < 1 && Math.floor(e.blinkT * 10) % 2 ? 0.3 : 1);

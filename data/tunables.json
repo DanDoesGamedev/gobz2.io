@@ -52,7 +52,7 @@
   "mineRadius": 1.8,
   "mineDamage": 2,
   "shockRadius": 2.6,
-  "mutatorChance": 0.25,
+  "mutatorChance": 0.35,
   "trapBase": 0.25,
   "trapPerRing": 0.05,
   "trapMax": 0.75,

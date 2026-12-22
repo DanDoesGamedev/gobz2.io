@@ -15,6 +15,14 @@
   <style>
     html, body { margin: 0; height: 100%; background: #070b18; color: #e6ecff; font-family: system-ui, sans-serif; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    /* Mutator looks: a layer between the maze and the HUD */
+    #fx { position: fixed; inset: 0; pointer-events: none; }
+    body:not(.playing) #fx { display: none; }
+    #fx[data-fx=scanlines] { background: repeating-linear-gradient(#0000 0 2px, #06140a66 2px 4px); }
+    #fx[data-fx=vignette] { background: radial-gradient(circle, #0000 45%, #000c 100%); }
+    #fx[data-fx=stage] { background: linear-gradient(90deg, #7f1d1d 0 1.5%, #b91c1c 2.5%, #7f1d1d 4%, #0000 4.4% 95.6%, #7f1d1d 96%, #b91c1c 97.5%, #7f1d1d 98.5% 100%), radial-gradient(ellipse 60% 26% at 50% 100%, #fde68a44, #0000), radial-gradient(ellipse 18% 70% at 24% 0, #fef9c32e, #0000), radial-gradient(ellipse 18% 70% at 76% 0, #fef9c32e, #0000); }
+    canvas[data-fx=fever] { filter: hue-rotate(70deg) saturate(1.5); }
+    @media (prefers-reduced-motion: no-preference) { canvas[data-fx=fever] { animation: fever 9s linear infinite; } @keyframes fever { from { filter: hue-rotate(0) saturate(1.5); } to { filter: hue-rotate(360deg) saturate(1.5); } } }
     #hud { position: fixed; top: 12px; left: calc(84px + env(safe-area-inset-left)); right: calc(116px + env(safe-area-inset-right)); min-height: 34px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font-size: .95rem; text-shadow: 0 1px 3px #000; }
     #btnMute { position: fixed; top: 12px; right: calc(12px + env(safe-area-inset-right)); z-index: 5; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
     :root { --b: clamp(72px, 21vmin, 92px); }
@@ -103,6 +111,7 @@
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="fx" aria-hidden="true"></div>
   <div id="hud"><span id="hp"></span><span>Lv <b id="level">1</b></span><span>Score <b id="score">0</b></span><span>Depth <b id="depth">0</b></span><span id="biome"></span><span id="perkIcons"></span></div>
   <div id="dpad" aria-label="Move"><b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b></div>
   <div id="pad"><div id="hopInd" aria-label="Wall Hop cooldown" hidden>🧱</div><button id="btnLeap" class="wbtn" aria-label="Leap" hidden>⤴</button><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
