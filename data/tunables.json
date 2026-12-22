@@ -48,7 +48,6 @@
   "chargerFast": 1.9,
   "chargerSlow": 0.6,
   "shotSpeed": 14,
-  "mineEvery": 15,
   "mineRadius": 1.8,
   "mineDamage": 2,
   "shockRadius": 2.6,
@@ -166,5 +165,7 @@
   "barrierDamage": 6,
   "projectTiles": 2.5,
   "swordArc": 170,
-  "swingTime": 0.26
+  "swingTime": 0.26,
+  "mineCd": 4,
+  "mineMoveMul": 2
 }

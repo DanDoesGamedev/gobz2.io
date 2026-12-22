@@ -200,7 +200,7 @@
   "id": "mine",
   "icon": "💣",
   "name": "Mines",
-  "text": "Weapon: drops a mine every 15 pips. No button",
+  "text": "Weapon: drops a mine every 4s, twice as fast while you move. No button",
   "mods": {
    "mineOn": {
     "add": 1
