@@ -88,11 +88,17 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     go(1); for (let i = 1; i <= extra(); i++) later(0.25 * i, () => go(0.6));
   }
 
-  // --- Mines
-  function dropMine(p) { game.mines.push({ x: p.x, y: p.y }); if (game.mines.length > T.mineMax) game.mines.shift(); }
-  function onPip() { if (has('mineOn') && game.pips % T.mineEvery === 0) dropMine(game.player); }
-  function updateMines() {
+  // --- Mines: one drops every few seconds, twice as fast while you move
+  function dropMine(p) { game.mines.push({ x: p.x, y: p.y, age: 0 }); if (game.mines.length > T.mineMax) game.mines.shift(); }
+  function layMines(dt, pp) {
+    if (!has('mineOn') || (game.mineT -= dt * (game.curSpeed > 0 ? T.mineMoveMul : 1)) > 0) return;
+    game.mineT = cd(stat('mineCd')); sfx('drop'); dropMine(pp);
+    const [fx, fy] = faceVec(game.player.dir); // extra mines land behind you
+    for (let i = 1; i <= extra(); i++) { const x = pp.x - fx * i, y = pp.y - fy * i; if (!game.world.isWall(Math.round(x), Math.round(y))) dropMine({ x, y }); }
+  }
+  function updateMines(dt) {
     for (const m of [...game.mines]) {
+      m.age += dt;
       if (!game.enemies.some(e => dist(actorPos(e), m) < reach(0.8) + girth(e))) continue;
       game.mines.splice(game.mines.indexOf(m), 1); sfx('boom'); burst(m.x, m.y, '#ef4444', 14); blastAt(m, size(stat('mineRadius')), stat('mineDamage'));
     }
@@ -162,7 +168,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   }
 
   return {
-    hit, blastAt, absorb, refund, onPip, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
+    hit, blastAt, absorb, refund, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
     reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
     update(dt, pp) {
       for (const k of ['shootCd', 'swordCd', 'dashCd', 'blastCd', 'lanceCd']) game[k] = Math.max(0, game[k] - dt);
@@ -178,7 +184,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
         if (best) shoot(pp, Math.atan2(best.y - pp.y, best.x - pp.x)); else if (fire) shoot(pp, facing());
       }
       game.fireTap = game.blastTap = false;
-      updateSwings(dt, pp); updateShots(dt); updateMines();
+      updateSwings(dt, pp); updateShots(dt); layMines(dt, pp); updateMines(dt);
     },
     // Drawn in the player's own space (origin at the body): weapons at rest in the hand
     drawHeld(ctx, cell, ang) {
@@ -188,7 +194,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     draw(ctx, ox, oy, cell, pp, halo, t) {
       const sx = x => ox + (x + 0.5) * cell, sy = y => oy + (y + 0.5) * cell, disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
       ctx.globalAlpha = 1;
-      for (const m of game.mines) { const x = sx(m.x), y = sy(m.y), r = cell * 0.22; ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ef4444' : '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.fill(); }
+      for (const m of game.mines) { const x = sx(m.x), y = sy(m.y), r = cell * 0.22 * (1 + Math.max(0, 0.25 - m.age) * 4); ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ef4444' : '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.fill(); }
       for (const s of game.shots) { halo('#fff7ae', sx(s.x), sy(s.y), cell * size(0.6)); ctx.fillStyle = '#fff7ae'; disc(sx(s.x), sy(s.y), cell * size(0.12)); }
       for (const w of game.swings) { // a bright crescent behind the blade
         const base = w.face + w.turn, a0 = base + w.from, a1 = base + w.at, back = w.to > w.from, fade = Math.max(0, Math.min(1, (1.35 - w.t) / 0.6)), R = w.len * cell, x = sx(pp.x), y = sy(pp.y);

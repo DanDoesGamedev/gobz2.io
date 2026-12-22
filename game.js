@@ -423,7 +423,6 @@ function gainPip() {
   if (game.pips % tunables.rerollEvery === 0) game.rerolls++;
   audio.sfx('pip');
   weapons.refund(stat('pipRefund'));
-  weapons.onPip();
   if (game.pips % tunables.heartEvery === 0) spawnPickup('heart');
   if (game.pips % tunables.powerEvery === 0) spawnPickup('power');
   game.xp += tunables.pipXp * stat('xpMul') * mut('xpMul');
