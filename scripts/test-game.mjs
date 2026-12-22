@@ -88,6 +88,14 @@ test('every character can start a run', () => {
   for (const c of game.characters) { game.setCharacter(c.id); fresh(); assert.equal(game.char.id, c.id); game.input.want = 'right'; run(2); }
   game.input.want = null; game.setCharacter('sammy');
 });
+test('every mutator can be played', () => {
+  for (const m of game.mutators) { fresh(['shoot']); game.setMutator(m.id); foe(3, 0); game.input.want = 'right'; game.fireHeld = true; run(3); assert.ok(m.name && m.text && m.icon); }
+  game.input.want = null; game.fireHeld = false; game.setMutator(null);
+});
+test('Showtime doubles score, Popcorn makes kills pop', () => {
+  fresh(); game.setMutator('showtime'); game.score = 0; game.damage(foe(3, 0), 9); assert.equal(game.score, T.killScore * 2);
+  game.setMutator('popcorn'); game.damage(foe(3, 0), 9); assert.equal(game.hazards.length, 1); game.setMutator(null);
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
