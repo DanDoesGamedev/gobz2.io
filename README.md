@@ -2,7 +2,7 @@
 
 Endless Pac-Man roguelike in the browser. Eat pips, dash through enemies, pick perks, go deeper.
 
-**Play:** https://dandoesgamedev.github.io/gobz-2/
+**Play:** https://dandoesgamedev.github.io/gobz2.io/
 
 The 2024 itch.io jam game is [Gobz 1](https://dandoesathing.itch.io/gobz-ogam).
 
@@ -10,7 +10,7 @@ The 2024 itch.io jam game is [Gobz 1](https://dandoesathing.itch.io/gobz-ogam).
 
 | Action | Keyboard | Touch |
 |---|---|---|
-| Move | Arrows / WASD | Hold and drag |
+| Move | Arrows / WASD | On-screen pad |
 | Shoot | Space / J | Shoot button |
 | Dash | Shift / K | Dash button |
 
@@ -32,15 +32,17 @@ The 2024 itch.io jam game is [Gobz 1](https://dandoesathing.itch.io/gobz-ogam).
 | `specs/design.md` | Design plan |
 | `specs/decisions.md` | Append-only decisions log |
 | `ddgd.json` | Hub card for [dandoesgamedev.github.io](https://dandoesgamedev.github.io/) |
-| `scripts/` | `validate-manifest.mjs`, `test-world.mjs` |
+| `scripts/` | Checks (see below). `sim/headless.mjs` runs the real `game.js` in Node |
 
-No build step. Run locally with any static server, e.g. `npx serve`.
+No build step. Run locally with any static server, e.g. `npx serve`. The pause menu and version badge load from the hub, so they only show on the live site.
 
 ## Checks
 
 ```
-node scripts/validate-manifest.mjs
-node scripts/test-world.mjs
+npm test                           # everything below, side by side (CI runs this)
+node scripts/validate-manifest.mjs # hub card
+node scripts/test-world.mjs        # every floor tile is reachable
+node scripts/test-game.mjs         # game rules, played headless in Node
 ```
 
 Hub screenshots come from the `shots` block in `ddgd.json`.
