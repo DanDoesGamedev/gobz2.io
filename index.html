@@ -85,8 +85,6 @@
     h1 { margin: 0; font-size: 3rem; color: #facc15; }
     p { margin: 0; max-width: 28ch; line-height: 1.4; }
     button { font: inherit; font-size: 1.2rem; padding: 12px 28px; border: 2px solid #22d3ee; color: #22d3ee; background: none; border-radius: 8px; cursor: pointer; min-height: 48px; }
-    .quit { position: fixed; top: 12px; left: calc(12px + env(safe-area-inset-left)); padding: 6px 12px; border: 1px solid #22d3ee;
-            color: #22d3ee; text-decoration: none; border-radius: 6px; background: #070b18cc; }
     #title, #over, #perkPick { overflow-y: auto; justify-content: flex-start; padding: calc(56px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; }
     #title > :first-child, #over > :first-child, #perkPick > :first-child { margin-top: auto; }
     #title > :last-child, #over > :last-child, #perkPick > :last-child { margin-bottom: auto; }
@@ -100,10 +98,9 @@
     }
     body:has(#perkPick:not([hidden])) #dpad, body:has(#perkPick:not([hidden])) #pad, body:has(#perkPick:not([hidden])) #hopInd, body:has(#treeView:not([hidden])) #dpad, body:has(#treeView:not([hidden])) #pad, body:has(#treeView:not([hidden])) #hopInd, body:has(#library:not([hidden])) #dpad, body:has(#library:not([hidden])) #pad { visibility: hidden; }
   </style>
+  <script src="/ddgd-menu.js"></script>
 </head>
 <body>
-  <!-- Every DDGD game keeps a Quit button back to the hub -->
-  <a class="quit" href="/">Quit</a>
   <canvas id="game"></canvas>
   <div id="hud"><span id="hp"></span><span>Lv <b id="level">1</b></span><span>Score <b id="score">0</b></span><span>Depth <b id="depth">0</b></span><span id="biome"></span><span id="perkIcons"></span></div>
   <div id="dpad" aria-label="Move"><b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b></div>
@@ -139,6 +136,7 @@
     <p id="metaLine" style="font-size:.85rem;opacity:.8;max-width:34ch"></p>
     <button id="btnPlay">Play</button>
     <button id="btnLib">Library</button>
+    <a class="ddgd-quit" href="/">Quit game</a>
   </div>
   <script type="module" src="game.js"></script>
   <script src="/ddgd-version.js" defer></script>
