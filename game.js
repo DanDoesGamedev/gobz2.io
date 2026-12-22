@@ -1136,7 +1136,7 @@ function renderChars() {
   $('chars').replaceChildren(...charRows.map(c => {
     const b = document.createElement('button');
     const open = unlocked(c);
-    b.className = 'char' + (c.id === character().id ? ' on' : '');
+    b.className = 'char' + (c.id === character().id ? ' on' : ''); b.setAttribute('aria-pressed', c.id === character().id);
     b.disabled = !open;
     b.innerHTML = `<canvas width="88" height="88"></canvas><span><b>${open ? c.name : '???'}</b><small>${open ? c.text : goalOf(c).text}</small>${open ? '' : `<i class="goal"><i style="width:${goalOf(c).have / goalOf(c).need * 100}%"></i></i><small>${goalOf(c).have} / ${goalOf(c).need}</small>`}</span>`;
     { const g = b.firstChild.getContext('2d'); g.scale(2, 2); drawGoblin(g, 22, 22, 15, 'right', open ? c.color : '#374151', 0.35, 0, open ? c.look : { ears: 'long', eyes: 1 }); }
@@ -1148,9 +1148,14 @@ checkUnlocks(); renderChars();
 
 function renderMeta() {
   const lib = [...seen].filter(known).length, total = libTotal();
-  $('metaLine').textContent = `Best depth ${meta.bestDepth} · ${meta.totalKills} kills · ${meta.runs} runs${meta.wins ? ` · ${meta.wins} escape${meta.wins > 1 ? 's' : ''}` : ''} · Library ${Math.min(lib, total)}/${total}`;
+  const facts = [['Best depth', meta.bestDepth], ['Best score', game.best], ['Kills', meta.totalKills], ['Runs', meta.runs], ...(meta.wins ? [['Escapes', meta.wins]] : []), ['Library', `${Math.min(lib, total)}/${total}`]];
+  $('metaLine').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 }
 renderMeta();
+const touch = matchMedia('(pointer: coarse)').matches, kbd = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
+$('keys').innerHTML = (touch
+  ? [['Move', 'Pad, or swipe'], ['Use a weapon', 'Its round button'], ['Pause', '☰'], ['All perks', '🌳']]
+  : [['Move', kbd('← ↑ ↓ →') + ' or ' + kbd('W A S D')], ['Shoot, Sword', kbd('Space') + ' or ' + kbd('J')], ['Dash', kbd('Shift') + ' or ' + kbd('K')], ['Blast', kbd('E') + ' or ' + kbd('L')], ['Leap', kbd('Q') + ' or ' + kbd('U')], ['Pause, your build', kbd('Esc')], ['All perks', kbd('T')]]).map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
 
 window.DDGDMenu?.setup({
   playing: () => !['title', 'tree', 'over'].includes(game.screen) && $('library').hidden, // Esc closes the tree itself

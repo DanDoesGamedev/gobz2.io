@@ -13,7 +13,7 @@
   <meta property="og:image" content="https://dandoesgamedev.github.io/gobz2.io/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <style>
-    html, body { margin: 0; height: 100%; background: #070b18; color: #e6ecff; font-family: system-ui, sans-serif; }
+    html, body { overflow: hidden; touch-action: manipulation; margin: 0; height: 100%; background: #070b18; color: #e6ecff; font-family: system-ui, sans-serif; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     /* Mutator looks: a layer between the maze and the HUD */
     #fx { position: fixed; inset: 0; pointer-events: none; }
@@ -27,7 +27,7 @@
     #topbar { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
     #hud { align-self: stretch; margin: 0 calc(116px + env(safe-area-inset-right)) 0 calc(84px + env(safe-area-inset-left)); min-height: 34px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font-size: .95rem; text-shadow: 0 1px 3px #000; }
     body:not(.playing) #hud { visibility: hidden; }
-    #btnMute { position: fixed; top: 12px; right: calc(12px + env(safe-area-inset-right)); z-index: 5; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
+    #btnMute { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 5; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
     :root { --b: clamp(72px, 21vmin, 92px); }
     #pad { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 4; display: flex; gap: 14px; align-items: flex-end; }
     .wbtn { position: relative; width: var(--b); height: var(--b); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.8rem; color: #e6ecff; border: 3px solid #22d3ee; background: conic-gradient(#070b18cc var(--cd, 0deg), #22d3ee33 0); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -46,8 +46,8 @@
     .wbtn[hidden] { display: none; }
     body:not(.playing) #pad, body:not(.playing) #dpad, body:not(.playing) #btnTree { display: none; }
     @media (hover: hover) and (pointer: fine) { #dpad { display: none; } }
-    #btnTree { position: fixed; top: 12px; right: calc(64px + env(safe-area-inset-right)); z-index: 10; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
-    #treeView { position: fixed; inset: 0; z-index: 9; background: #070b18f2; overflow-y: auto; padding: 56px 12px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #btnTree { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(64px + env(safe-area-inset-right)); z-index: 10; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
+    #treeView { box-sizing: border-box; position: fixed; inset: 0; z-index: 9; background: #070b18f2; overflow-y: auto; padding: 56px 12px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     #treeView[hidden] { display: none; }
     #treeView h1 { font-size: 1.8rem; }
     #treeBody { display: flex; flex-direction: column; gap: 20px; width: min(1180px, 100%); }
@@ -98,7 +98,7 @@
     #title, #over, #perkPick, #library, #mutPanel, #settings { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
              background: #070b18d9; text-align: center; padding: 16px; }
     #title[hidden], #over[hidden], #perkPick[hidden], #library[hidden], #mutPanel[hidden], #settings[hidden], #toast[hidden] { display: none; }
-    #library { z-index: 6; overflow-y: auto; justify-content: flex-start; padding-top: 60px; background: #070b18; }
+    #library { z-index: 6; box-sizing: border-box; overflow-y: auto; justify-content: flex-start; padding-top: calc(60px + env(safe-area-inset-top)); background: #070b18; }
     #mutPanel, #settings { z-index: 6; background: #070b18; }
     #setRows { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); } #setRows button { font-size: 1.05rem; color: #e6ecff; border-width: 1px; }
     #mutPanel p { max-width: 44ch; }
@@ -114,15 +114,24 @@
     #modeText { font-size: .85rem; opacity: .8; max-width: 40ch; }
     #over.won h1 { color: #4ade80; }
     #library h1 small { font-size: 1rem; color: #e6ecff; }
-    #libList { width: min(900px, 96vw); text-align: left; }
+    #libList { width: min(1100px, 100%); margin: 0; padding: 0; text-align: left; }
     #libList h2 { margin: 18px 0 8px; font-size: 1.1rem; color: #22d3ee; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-    .card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid #22d3ee55; border-radius: 10px; background: #0d1426; font-size: .85rem; line-height: 1.3; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 46%), 1fr)); gap: 10px; }
+    .card { min-width: 0; overflow-wrap: break-word; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid #22d3ee55; border-radius: 10px; background: #0d1426; font-size: .85rem; line-height: 1.3; }
     .card.locked { opacity: .6; }
     .card canvas { width: 72px; height: 72px; }
     .card small { display: block; opacity: .7; margin-bottom: 4px; }
     .card p { margin: 0; max-width: none; }
-    #chars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(420px, 94vw); }
+    #title { flex-direction: row !important; flex-wrap: wrap; align-content: safe center; align-items: center; justify-content: center !important; gap: 28px 56px !important; }
+    #titleMain { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(360px, 100%); } #titleMain > h1 { font-size: 3.4rem; line-height: 1; }
+    #titleSide { width: min(620px, 100%); text-align: left; } #titleSide h2 { margin: 0 0 8px; font-size: 1.05rem; color: #22d3ee; } #titleSide * + h2 { margin-top: 18px; }
+    #btnPlay { width: 100%; font-size: 1.5rem; font-weight: 700; background: #facc15; border-color: #facc15; color: #070b18; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; } .row > button, .row > .ddgd-quit { min-width: 0; margin: 0; padding: 10px 8px; min-height: 48px; font: inherit; font-size: 1rem; border: 1px solid #22d3ee88; color: #e6ecff; opacity: 1; display: grid; place-items: center; border-radius: 8px; overflow-wrap: anywhere; }
+    #metaLine { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; font-size: .85rem; } #metaLine div { display: flex; gap: 5px; } #metaLine dt { color: #aab4d4; } #metaLine dd { margin: 0; font-weight: 700; }
+    #keys { border-collapse: collapse; width: 100%; font-size: .9rem; } #keys td, #keys th { padding: 5px 8px 5px 0; border-bottom: 1px solid #ffffff1f; text-align: left; font-weight: 400; } #keys th { color: #aab4d4; width: 34%; }
+    kbd { display: inline-block; min-width: 1.1em; padding: 1px 6px; border: 1px solid #ffffff55; border-bottom-width: 2px; border-radius: 4px; background: #0b1122; font: 600 .85em ui-monospace, monospace; text-align: center; }
+    #chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(186px, 48%), 1fr)); gap: 8px; }
+    .stick { position: sticky; bottom: 0; background: #070b18; flex: none; }
     button.char { display: flex; gap: 8px; align-items: center; text-align: left; font-size: .9rem; padding: 8px 10px; min-height: 52px; border-width: 1px; border-radius: 8px; }
     button.char.on { border-color: #facc15; border-width: 2px; }
     button.char:disabled { opacity: .6; cursor: default; }
@@ -138,13 +147,14 @@
     p { margin: 0; max-width: 28ch; line-height: 1.4; }
     button { font: inherit; font-size: 1.2rem; padding: 12px 28px; border: 2px solid #22d3ee; color: #22d3ee; background: none; border-radius: 8px; cursor: pointer; min-height: 48px; }
     #title, #over, #perkPick, #mutPanel, #settings { overflow-y: auto; justify-content: flex-start; padding: calc(56px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; }
-    #title > :first-child, #over > :first-child, #perkPick > :first-child { margin-top: auto; }
-    #title > :last-child, #over > :last-child, #perkPick > :last-child { margin-bottom: auto; }
+    #over > :first-child, #perkPick > :first-child { margin-top: auto; }
+    #over > :last-child, #perkPick > :last-child { margin-bottom: auto; }
+    @media (max-width: 760px) { #title { align-content: flex-start !important; } }
     #library { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
     @media (max-height: 520px) {
       h1 { font-size: 2rem; } p { max-width: 60ch; } button { padding: 8px 18px; min-height: 44px; font-size: 1.05rem; }
       #title, #over, #perkPick { gap: 8px; padding-top: calc(52px + env(safe-area-inset-top)); }
-      #chars { grid-template-columns: repeat(4, 1fr); width: min(820px, 96vw); }
+      #title { flex-wrap: nowrap; align-items: flex-start !important; gap: 20px !important; } #titleMain { width: 270px; flex: none; gap: 8px; } #titleMain > h1 { font-size: 2.2rem; } #titleSide { flex: 1; min-width: 0; }
       #perkChoices { flex-direction: row; width: min(900px, 96vw); } #perkChoices .perk { flex: 1; }
     }
     body:has(#perkPick:not([hidden])) #dpad, body:has(#perkPick:not([hidden])) #pad, body:has(#perkPick:not([hidden])) #hopInd, body:has(#treeView:not([hidden])) #dpad, body:has(#treeView:not([hidden])) #pad, body:has(#treeView:not([hidden])) #hopInd, body:has(#library:not([hidden])) #dpad, body:has(#library:not([hidden])) #pad { visibility: hidden; }
@@ -176,7 +186,7 @@
   <div id="library" hidden>
     <h1>Library <small id="libCount"></small></h1>
     <ul id="libList"></ul>
-    <button id="btnLibClose">Close</button>
+    <button id="btnLibClose" class="stick">Close</button>
   </div>
   <div id="mutPanel" hidden>
     <h1>Mutators</h1>
@@ -198,18 +208,21 @@
     <button id="btnLib2">Library</button>
   </div>
   <div id="title">
-    <h1>Gobz 2</h1>
-    <p>Eat pips, level up, pick perks. You start with no weapon: run from enemies until a perk arms you.</p>
-    <p>Move: arrows / WASD, or the on-screen pad on touch. Perk abilities: Shoot Space / J, Dash Shift / K, Blast E / L, Leap Q / U (buttons on touch). Tree: T.</p>
-    <div id="chars"></div>
-    <div id="modes" role="group" aria-label="Mode"><button id="mode-endless">Endless</button><button id="mode-escape">Escape</button></div>
-    <p id="modeText"></p>
-    <p id="metaLine" style="font-size:.85rem;opacity:.8;max-width:34ch"></p>
-    <button id="btnPlay">Play</button>
-    <button id="btnMut">Mutators</button>
-    <button id="btnLib">Library</button>
-    <button id="btnSet">Settings</button>
-    <a class="ddgd-quit" href="/">Quit game</a>
+    <div id="titleMain">
+      <h1>Gobz 2</h1>
+      <p>Eat, level up, build a monster.</p>
+      <div id="modes" role="group" aria-label="Mode"><button id="mode-endless">Endless</button><button id="mode-escape">Escape</button></div>
+      <p id="modeText"></p>
+      <button id="btnPlay">Play</button>
+      <div class="row"><button id="btnMut">Mutators</button><button id="btnLib">Library</button><button id="btnSet">Settings</button><a class="ddgd-quit" href="/">Quit game</a></div>
+      <dl id="metaLine"></dl>
+    </div>
+    <div id="titleSide">
+      <h2>Your goblin</h2>
+      <div id="chars"></div>
+      <h2>Controls</h2>
+      <table id="keys"></table>
+    </div>
   </div>
   <script type="module" src="game.js"></script>
   <script src="/ddgd-version.js" defer></script>
