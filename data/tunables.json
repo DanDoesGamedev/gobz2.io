@@ -125,5 +125,16 @@
   "spawnMinDist": 8,
   "spawnMaxDist": 15,
   "huntSight": 30,
-  "hazardDamage": 2
+  "hazardDamage": 2,
+  "leapCd": 3,
+  "leapRange": 3,
+  "leapSpeed": 1.5,
+  "minionDamage": 1,
+  "minionSpeed": 9,
+  "minionSight": 5,
+  "minionCd": 0.9,
+  "chainDamage": 1,
+  "chainLen": 1.6,
+  "chainSpin": 2.6,
+  "chainSpinMove": 4.2
 }

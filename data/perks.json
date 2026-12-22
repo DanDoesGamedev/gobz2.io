@@ -660,5 +660,119 @@
    }
   },
   "offer": false
+ },
+ {
+  "id": "leap",
+  "icon": "🦘",
+  "name": "Leap",
+  "text": "Unlocks Leap (Q / U): jump up to 3 tiles ahead, over walls and enemies. 3s cooldown",
+  "slot": "body",
+  "mods": {
+   "leapOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "quickleap",
+  "icon": "⏫",
+  "name": "Spring Legs",
+  "text": "Leap recharges 40% faster",
+  "slot": "body",
+  "requires": "leap",
+  "mods": {
+   "leapCd": {
+    "mul": 0.6
+   }
+  }
+ },
+ {
+  "id": "stomp",
+  "icon": "🥾",
+  "name": "Stomp",
+  "text": "Landing a Leap hits nearby enemies for 2",
+  "slot": "body",
+  "requires": "leap",
+  "mods": {
+   "leapStomp": {
+    "add": 2
+   }
+  }
+ },
+ {
+  "id": "minions",
+  "icon": "👺",
+  "name": "Minions",
+  "text": "Two little helpers follow you and bite enemies. No button",
+  "slot": "weapon",
+  "mods": {
+   "minionCount": {
+    "add": 2
+   }
+  }
+ },
+ {
+  "id": "moreminions",
+  "icon": "👯",
+  "name": "Bigger Gang",
+  "text": "+1 minion",
+  "slot": "weapon",
+  "requires": "minions",
+  "mods": {
+   "minionCount": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "fierce",
+  "icon": "🦷",
+  "name": "Sharp Teeth",
+  "text": "Minions bite for +1",
+  "slot": "weapon",
+  "requires": "minions",
+  "mods": {
+   "minionDamage": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "chain",
+  "icon": "⛓️",
+  "name": "Chain Ball",
+  "text": "A spiked ball swings around you. It swings faster while you move. No button",
+  "slot": "weapon",
+  "mods": {
+   "chainOn": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "heavyball",
+  "icon": "🎳",
+  "name": "Heavy Ball",
+  "text": "Chain ball hits for +1",
+  "slot": "weapon",
+  "requires": "chain",
+  "mods": {
+   "chainDamage": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "longchain",
+  "icon": "🔗",
+  "name": "Long Chain",
+  "text": "Chain reaches 0.7 tiles further",
+  "slot": "weapon",
+  "requires": "chain",
+  "mods": {
+   "chainLen": {
+    "add": 0.7
+   }
+  }
  }
 ]

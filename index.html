@@ -22,6 +22,7 @@
     .wbtn { position: relative; width: var(--b); height: var(--b); min-height: 0; padding: 0; border-radius: 50%; font-size: 1.8rem; color: #e6ecff; border: 3px solid #22d3ee; background: conic-gradient(#070b18cc var(--cd, 0deg), #22d3ee33 0); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     .wbtn.down { transform: scale(.92); border-color: #facc15; }
     #btnBlast { width: calc(var(--b) * .82); height: calc(var(--b) * .82); margin-bottom: calc(var(--b) * .5); }
+    #btnLeap { position: fixed; border-color: #c084fc; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom) + var(--b) + 12px); width: calc(var(--b) * .82); height: calc(var(--b) * .82); }
     #hopInd { position: fixed; z-index: 4; right: calc(14px + env(safe-area-inset-right) + (var(--b) - 44px) / 2); bottom: calc(14px + env(safe-area-inset-bottom) + var(--b) + 10px); width: 44px; height: 44px; border-radius: 50%; border: 2px solid #a8a29e; background: conic-gradient(#070b18cc var(--cd, 0deg), #a8a29e33 0); display: grid; place-items: center; font-size: 1.1rem; pointer-events: none; }
     #hopInd.ready { border-color: #facc15; box-shadow: 0 0 10px #facc1588; }
     #hopInd[hidden] { display: none; }
@@ -104,7 +105,7 @@
   <canvas id="game"></canvas>
   <div id="hud"><span id="hp"></span><span>Lv <b id="level">1</b></span><span>Score <b id="score">0</b></span><span>Depth <b id="depth">0</b></span><span id="biome"></span><span id="perkIcons"></span></div>
   <div id="dpad" aria-label="Move"><b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b></div>
-  <div id="pad"><div id="hopInd" aria-label="Wall Hop cooldown" hidden>🧱</div><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
+  <div id="pad"><div id="hopInd" aria-label="Wall Hop cooldown" hidden>🧱</div><button id="btnLeap" class="wbtn" aria-label="Leap" hidden>⤴</button><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
   <button id="btnMute" aria-label="Mute sound">🔊</button>
   <button id="btnTree" aria-label="Perk tree (T)">🌳</button>
   <div id="treeView" hidden><h1>Perk tree</h1><p>One perk per slot, upgrades branch from it. Passives are unlimited.</p><div id="treeBody"></div><button id="btnTreeClose">Close</button></div>
@@ -131,7 +132,7 @@
   <div id="title">
     <h1>Gobz 2</h1>
     <p>Eat pips, level up, pick perks. You start with no weapon: run from enemies until a perk arms you.</p>
-    <p>Move: arrows / WASD, or the on-screen pad on touch. Perk abilities: Shoot Space / J, Dash Shift / K, Blast E / L (buttons on touch). Tree: T.</p>
+    <p>Move: arrows / WASD, or the on-screen pad on touch. Perk abilities: Shoot Space / J, Dash Shift / K, Blast E / L, Leap Q / U (buttons on touch). Tree: T.</p>
     <div id="chars"></div>
     <p id="metaLine" style="font-size:.85rem;opacity:.8;max-width:34ch"></p>
     <button id="btnPlay">Play</button>
