@@ -1,6 +1,6 @@
 // Runs every check side by side. Used by CI (npm test) and before a push.
 import { spawn } from 'node:child_process';
-const checks = [['scripts/validate-manifest.mjs'], ['scripts/test-world.mjs'], ['scripts/test-game.mjs']];
+const checks = [['scripts/validate-manifest.mjs'], ['scripts/test-world.mjs'], ['scripts/test-game.mjs'], ['scripts/test-balance.mjs']];
 const results = await Promise.all(checks.map(args => new Promise(done => {
   let out = '';
   const p = spawn(process.execPath, args);

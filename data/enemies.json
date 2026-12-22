@@ -81,14 +81,14 @@
     "name": "Mites",
     "color": "#d9f99d",
     "behaviour": "chase",
-    "speed": 7,
-    "sight": 6,
+    "speed": 4.8,
+    "sight": 5,
     "ahead": 0,
     "hp": 0.5,
     "small": true,
-    "pack": 4,
-    "from": 1,
-    "desc": "Tiny, and never alone: they arrive four at a time and chase from 6 tiles. Anything that hits an area clears them."
+    "pack": 3,
+    "from": 5,
+    "desc": "Tiny, and never alone: they arrive three at a time and chase from 5 tiles. Anything that hits an area clears them."
   },
   {
     "id": "spitter",
@@ -100,11 +100,11 @@
     "ahead": 5,
     "hp": 1,
     "shoot": {
-      "every": 3.2,
+      "every": 4.5,
       "range": 8,
       "speed": 5
     },
-    "from": 2,
+    "from": 7,
     "desc": "Keeps 5 tiles away. When it swells up it is about to spit at where you stand, so move. Walls stop the spit."
   },
   {

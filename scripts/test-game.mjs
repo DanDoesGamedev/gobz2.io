@@ -107,20 +107,20 @@ test('mutator options: off ones never turn up, a picked one stays', () => {
 test('a boss wakes at the end of each biome and heals you when beaten', () => {
   game.bossRows.forEach((row, i) => {
     fresh(); game.wakeBoss(2); assert.equal(game.boss, null);
-    game.wakeBoss(3 * (i + 1)); assert.equal(game.boss.boss.id, row.id);
+    game.wakeBoss(T.biomeSpan * (i + 1)); assert.equal(game.boss.boss.id, row.id);
     game.hp = 1; const xp = game.rerolls; game.damage(game.boss, 999);
     assert.equal(game.boss, null); assert.equal(game.hp, 3); assert.equal(game.rerolls, xp + 1);
   });
 });
 test('every boss uses all its attacks', () => {
   for (let i = 0; i < 4; i++) {
-    fresh(); game.wakeBoss(3 * (i + 1)); const b = game.boss, did = new Set(); b.speed = 0; b.x = game.player.x + 2; b.y = game.player.y;
+    fresh(); game.wakeBoss(T.biomeSpan * (i + 1)); const b = game.boss, did = new Set(); b.speed = 0; b.x = game.player.x + 2; b.y = game.player.y;
     run(16, () => { game.invuln = 1; game.spawnT = 99; if (game.hazards.length) did.add('slam'); if (game.bolts.length) did.add('spray'); if (b.windup > 0) did.add('charge'); if (game.enemies.some(e => e.mini)) did.add('summon'); });
     assert.deepEqual([...did].sort(), [...b.boss.attacks].sort());
   }
 });
 test('you can outrun a boss', () => {
-  fresh(); game.wakeBoss(3); game.boss.x = 99; game.boss.choose = () => null; run(0.1); assert.equal(game.boss, null);
+  fresh(); game.wakeBoss(T.biomeSpan); game.boss.x = 99; game.boss.choose = () => null; run(0.1); assert.equal(game.boss, null);
 });
 test('Escape mode: the portal opens at the exit depth and wins the run', () => {
   game.setMode('escape'); fresh(); run(0.5); assert.equal(game.portal, null);
@@ -168,6 +168,9 @@ test('tips show once each, in turn, and can be replayed', () => {
   const t = game.tips; t.set(true); assert.ok(t.on); fresh(); game.tileCount = 0; const wait = (s, f) => { for (let i = 0; i < s * 60; i++) { f?.(); t.update(1 / 60, true); } };
   wait(1); assert.equal(t.current, 'move'); wait(2, () => { game.tileCount = 9; }); assert.notEqual(t.current, 'move'); wait(40); assert.ok(!['move', 'pips'].includes(t.current));
   t.set(false); assert.ok(!t.on); wait(3); assert.equal(t.current, null);
+});
+test('a new run starts from zero: the same cave plays out the same twice', () => {
+  fresh(); run(2); assert.ok(game.time > 1); fresh(); assert.equal(game.time, 0); assert.equal(game.lastHit, '');
 });
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
