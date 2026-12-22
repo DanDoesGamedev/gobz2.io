@@ -27,7 +27,7 @@ function look(game, fear) { // everything dangerous on screen right now, as [x, 
 }
 function plan(game, skill, threats) {
   const w = game.world, p = game.player, ahead = p.t > 0 && DIRS[p.dir] ? 1 : 0, sx = p.x + ahead * (DIRS[p.dir]?.[0] || 0), sy = p.y + ahead * (DIRS[p.dir]?.[1] || 0);
-  const touches = game.touchesWall, T = game.tunables, tail = game.stat('snakeOn') > 0, hug = game.stat('wallHug') > 0;
+  const T = game.tunables, tail = game.stat('snakeOn') > 0;
   const price = (x, y) => {
     let c = 1;
     if (game.power <= 0) for (const [tx, ty, r] of threats) { const d = Math.hypot(tx - x, ty - y); if (d < r) c += 14 * (1 - d / r) + 3; }
@@ -35,7 +35,7 @@ function plan(game, skill, threats) {
     if (trap?.type === 'spikes') { const ph = (game.time + 0.15 * Math.hypot(x - sx, y - sy) + trap.phase) % T.spikeCycle; c += ph > T.spikeWarn - 0.2 ? 12 : 1; }
     return c;
   };
-  const blocked = (x, y, nx, ny) => w.isWall(nx, ny) || hug && touches(x, y) && !touches(nx, ny); // Gecko cannot leave a wall
+  const blocked = (x, y, nx, ny) => w.isWall(nx, ny);
   const best = new Map([[sx + ',' + sy, 0]]), open = [[0, sx, sy, null, 0]];
   let goal = null, goalCost = Infinity;
   for (let n = 0; n < 260 && open.length; n++) {

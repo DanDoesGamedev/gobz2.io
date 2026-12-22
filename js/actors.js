@@ -48,9 +48,9 @@ export function reverse(actor) {
 // direction that is blocked keeps you going the way you were (so a wobbly finger in a corridor is harmless),
 // and the held direction is taken at the next junction that allows it.
 // opts: leaping() -> keep going over anything, dashing(), autorun(), hop() -> true if a Wall Phase was spent, hopDepth() -> tiles of wall it can cross,
-//       can(x, y, dir) to restrict moves, bouncing() -> keep going, bounce(a, want, open) -> direction to bounce to, or null (`open`: the way ahead is free)
+//       drag(a) -> direction to be pulled in while no direction is held, bouncing() -> keep going, bounce(a, want, open) -> direction to bounce to, or null (`open`: the way ahead is free)
 export function playerChooser(world, input, opts = {}) {
-  const can = (x, y, d) => (opts.can ? opts.can(x, y, d) : canGo(world, x, y, d));
+  const can = (x, y, d) => canGo(world, x, y, d);
   return a => {
     if (world.isWall(a.x, a.y)) return a.dir; // mid wall-hop: finish crossing
     if (opts.leaping?.()) return a.dir; // in the air: nothing blocks you
@@ -68,7 +68,7 @@ export function playerChooser(world, input, opts = {}) {
       let n = 1; while (n <= opts.hopDepth() && world.isWall(a.x + n * dx, a.y + n * dy)) n++; // how thick is it?
       if (n > 1 && n <= opts.hopDepth() + 1 && !world.isWall(a.x + n * dx, a.y + n * dy) && opts.hop()) return want;
     }
-    return null;
+    return (!want && opts.drag?.(a)) || null;
   };
 }
 

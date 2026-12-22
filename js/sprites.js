@@ -138,3 +138,22 @@ export function drawGoblin(ctx, x, y, r, dir, skin, mouth, t, look = {}) {
   ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.5, r / 7); ctx.beginPath(); ctx.moveTo(0, -r * 0.78); ctx.lineTo(r * 0.45, -r * 0.62); ctx.stroke(); // brow
   ctx.restore();
 }
+
+// Octopus: arms round the body that reach for the wall it leans on, or one long arm (`hold`, in pixels) gripping a wall further off.
+export function drawTentacles(ctx, x, y, cell, color, t, lean, hold) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineCap = 'round';
+  const arm = (tx, ty, w, wave) => {
+    const dx = tx - x, dy = ty - y, n = Math.hypot(dx, dy) || 1, px = -dy / n, py = dx / n;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let i = 1; i <= 8; i++) { const k = i / 8, s = Math.sin(k * 6 - t * 7) * wave * Math.sin(k * Math.PI); ctx.lineTo(x + dx * k + px * s, y + dy * k + py * s); }
+    ctx.lineWidth = w; ctx.stroke();
+    ctx.fillStyle = '#fbcfe8'; for (let i = 2; i <= 7; i++) { const k = i / 8, s = Math.sin(k * 6 - t * 7) * wave * Math.sin(k * Math.PI); ctx.beginPath(); ctx.arc(x + dx * k + px * s, y + dy * k + py * s, w * 0.2, 0, TAU); ctx.fill(); }
+  };
+  const toWall = Math.atan2(lean[1], lean[0]), on = Math.hypot(...lean) > 0.08;
+  for (let k = 0; k < 6; k++) {
+    const a = on ? toWall + (k - 2.5) * 0.42 : k * TAU / 6 + Math.sin(t * 2 + k) * 0.2, len = cell * (on ? 0.62 - Math.abs(k - 2.5) * 0.03 : 0.55);
+    arm(x + Math.cos(a) * len, y + Math.sin(a) * len, cell * 0.1, cell * 0.05);
+  }
+  if (hold) { arm(hold[0], hold[1], cell * 0.15, cell * 0.12); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(hold[0], hold[1], cell * 0.16, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}

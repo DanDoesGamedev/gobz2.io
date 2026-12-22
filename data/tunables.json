@@ -174,5 +174,7 @@
   "killBoomDamage": 1,
   "moveHaste": 1,
   "moveLen": 0,
-  "bounceHold": 2.5
+  "bounceHold": 2.5,
+  "tentaclePull": 1.3,
+  "tentacleDrag": 0.32
 }

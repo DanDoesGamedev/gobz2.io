@@ -2,7 +2,7 @@
 import { createWorld } from './js/world.js';
 import { DIRS, DIRS8, OPPOSITE, PARTS, canGo, faceVec, cardinal } from './js/maze.js';
 import { createAudio } from './js/audio.js';
-import { drawCrown, drawEnemy, drawBodyFx, drawGoblin, bodyParticle } from './js/sprites.js';
+import { drawCrown, drawEnemy, drawBodyFx, drawGoblin, drawTentacles, bodyParticle } from './js/sprites.js';
 import { createBosses } from './js/bosses.js';
 import { createWeapons } from './js/weapons.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
@@ -16,7 +16,7 @@ const bossById = Object.fromEntries(bossRows.map(b => [b.id, b]));
 const bodyById = Object.fromEntries(bodyRows.map(b => [b.id, b]));
 const enemyById = Object.fromEntries(enemyRows.map(e => [e.id, e]));
 
-const seen = new Set(JSON.parse(localStorage.getItem('gobz:seen') || '[]'));
+const seen = new Set(JSON.parse((localStorage.getItem('gobz:seen') || '[]').replace('perk:gecko', 'perk:octopus')));
 function discover(key, name) {
   if (seen.has(key)) return;
   seen.add(key);
@@ -71,7 +71,7 @@ function newRun() {
   game.world = createWorld({ rooms, biomes, tunables, seed: game.seed });
   game.player = makeActor({ x: 3, y: 3 }, 'right');
   game.player.moving = false;
-  game.input.want = null; game.input.held = []; Object.assign(game, { hopCd: 0, jumpT: 0, jumpCd: 0, bounceLeft: 0, bounceStacks: 0, bounceAnim: 0, pauseT: 0, tileCount: 0, trail: [] });
+  game.input.want = null; game.input.held = []; Object.assign(game, { hopCd: 0, jumpT: 0, jumpCd: 0, bounceLeft: 0, bounceStacks: 0, bounceAnim: 0, pauseT: 0, tileCount: 0, trail: [], tentacle: null, lean: [0, 0] });
   const ch = character();
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   refreshActive(); weapons.reset(); hudKey = ''; $('treeView').hidden = true;
@@ -81,7 +81,6 @@ function newRun() {
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
   game.player.pause = false;
-  if (stat('wallHug') > 0) snapToWall();
   game.world.around(game.player.x, game.player.y, tunables.loadRadius, tunables.keepRadius);
   game.cam = { x: game.player.x, y: game.player.y };
 }
@@ -404,17 +403,22 @@ game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
 
-// Corners count, or a Gecko could never step in front of an open door.
 function touchesWall(x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (game.world.isWall(x + dx, y + dy)) return true; return false; }
-function snapToWall() { // Gecko: hop to the nearest tile that touches a wall
-  const w = game.world, p = game.player;
-  const seen = new Set([p.x + ',' + p.y]), q = [[p.x, p.y]];
-  while (q.length && seen.size < 600) {
-    const [x, y] = q.shift();
-    if (touchesWall(x, y)) { if (x !== p.x || y !== p.y || p.t) { burst(p.x, p.y, '#2dd4bf', 10); p.x = x; p.y = y; p.t = 0; burst(x, y, '#2dd4bf', 10); audio.sfx('dash'); } return; }
-    for (const d of Object.values(DIRS)) { const nx = x + d[0], ny = y + d[1], k = nx + ',' + ny; if (!seen.has(k) && !w.isWall(nx, ny)) { seen.add(k); q.push([nx, ny]); } }
+// Octopus: while next to a wall it leans into it (looks only). In the open a tentacle holds the nearest wall.
+function updateTentacle(dt, pp) {
+  if (stat('wallHug') <= 0) { game.tentacle = null; game.lean = [0, 0]; return; }
+  const w = game.world, tx = Math.round(pp.x), ty = Math.round(pp.y); let best = null;
+  for (let y = ty - 4; y <= ty + 4; y++) for (let x = tx - 4; x <= tx + 4; x++) if (w.isWall(x, y)) {
+    const q = { x: Math.max(x - 0.5, Math.min(x + 0.5, pp.x)), y: Math.max(y - 0.5, Math.min(y + 0.5, pp.y)) }; // closest point of that wall tile
+    q.d = Math.hypot(q.x - pp.x, q.y - pp.y) - (game.tentacle && Math.hypot(q.x - game.tentacle.x, q.y - game.tentacle.y) < 0.6 ? 0.3 : 0); // hold on to the wall it has
+    if (!best || q.d < best.d) best = q;
   }
+  const near = best && Math.hypot(best.x - pp.x, best.y - pp.y) < 0.85, k = Math.min(1, dt * 14), aim = near ? [best.x - pp.x, best.y - pp.y] : [0, 0], n = Math.hypot(...aim) || 1;
+  game.lean = game.lean.map((v, i) => v + (aim[i] / n * 0.2 - v) * k);
+  if (!near && best && !game.tentacle) { audio.sfx('retract'); }
+  game.tentacle = near ? null : best;
 }
+const pull = dir => { const t = game.tentacle, p = actorPos(game.player); return t ? DIRS8[dir][0] * (t.x - p.x) + DIRS8[dir][1] * (t.y - p.y) : 0; }; // above 0: toward the wall
 function gainPip() {
   game.score += tunables.pipScore * mut('scoreMul');
   game.pips++;
@@ -516,7 +520,6 @@ function pickPerk(p, out = null) { // `out`: the root to swap away when the slot
   const oldMax = stat('maxHp');
   if (perkState(p) === 'replace') { const root = out || rootsOf(p.slot)[0]; game.perks = game.perks.filter(q => q !== root); } // its upgrades stay, offline
   game.perks.push(p); discover('perk:' + p.id, p.name); refreshActive();
-  if (p.id === 'gecko') snapToWall();
   const newMax = stat('maxHp');
   if (newMax !== oldMax) game.hp = Math.max(1, Math.min(newMax, Math.round(game.hp * newMax / oldMax)));
   if (p.mods.shieldOn) game.shields = weapons.barrierMax();
@@ -663,15 +666,11 @@ function update(dt) {
   game.dashing = game.dashT > 0;
   if (wasDashing && !game.dashing) moveEnd(actorPos(player));
   const here = world.trapAt(Math.round(actorPos(player).x), Math.round(actorPos(player).y));
-  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + stat('bounceBoost') * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (game.dashing ? stat('dashMult') : 1) * (game.leapLeft > 0 ? stat('leapSpeed') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
+  const speed = stat('playerSpeed') * (1 + Math.min(game.player.straight, 8) * 0.04 * stat('momentum')) * (1 + stat('bounceBoost') * game.bounceStacks) * (DIRS[player.dir] ? 1 : Math.SQRT1_2) * (game.dashing ? stat('dashMult') : 1) * (!game.tentacle || game.dashing ? 1 : pull(player.dir) > 0 ? tunables.tentaclePull : Math.max(0.25, 1 - tunables.tentacleDrag * game.tentacle.d)) * (game.leapLeft > 0 ? stat('leapSpeed') : 1) * (game.mutator?.speedMul || 1) * (here?.type === 'goo' ? tunables.gooSlow : 1);
   const chooser = playerChooser(world, game.input, {
     leaping: () => game.leapLeft > 0,
     dashing: () => game.dashing, autorun: () => stat('autorun') > 0,
-    can: (x, y, d) => {
-      if (!canGo(world, x, y, d)) return false;
-      if (stat('wallHug') <= 0) return true; // Gecko: once touching a wall, only step onto tiles that touch one
-      return !touchesWall(x, y) || touchesWall(x + DIRS8[d][0], y + DIRS8[d][1]);
-    },
+    drag: a => (game.tentacle ? Object.keys(DIRS).filter(d => canGo(world, a.x, a.y, d) && pull(d) > 0.2).sort((p, q) => pull(q) - pull(p))[0] : null),
     bouncing: () => game.bounceLeft > 0,
     bounce: (a, want, open) => { // Bouncy: push into any wall and spring off it: on the way you were going if that is free, else anywhere
       if (stat('bounceOn') <= 0 || game.bounceLeft > 0 || (open && a.dir !== want && !game.bounceReady)) return null;
@@ -703,6 +702,7 @@ function update(dt) {
     hud();
   });
   const pp = actorPos(player), d = faceVec(player.dir);
+  updateTentacle(dt, pp);
   game.curSpeed = player.moving && !player.pause ? speed : 0;
   if (stat('snakeOn') > 0) { // Snake: a tail of recent positions; touching it hurts
     const last = game.trail[0];
@@ -952,7 +952,8 @@ function draw() {
   if (game.jumpT > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, cy + cell * 0.25, cell * 0.38, cell * 0.14, 0, 0, 7); ctx.fill(); }
   ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1;
   const lift = game.jumpT > 0 ? Math.sin(Math.PI * (1 - game.jumpT / game.jumpMax)) * cell * 0.7 : 0;
-  const cx0 = cx, cy0 = cy; cy -= lift;
+  const cx0 = cx, cy0 = cy; cy -= lift; cx += game.lean[0] * cell; cy += game.lean[1] * cell;
+  if (stat('wallHug') > 0) drawTentacles(ctx, cx, cy, cell, game.char?.color || tunables.player, performance.now() / 1000, game.lean, game.tentacle && [ox + (game.tentacle.x + 0.5) * cell, oy + (game.tentacle.y + 0.5) * cell]);
   const body = game.dashing ? tunables.dashColor : (game.char?.color || tunables.player), tt2 = performance.now() / 1000, ang = Math.atan2(d[1], d[0]);
   halo(body, cx, cy, cell * (game.dashing ? 1.7 : 1.1));
   if (game.power > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = Math.max(2, cell / 10); ctx.beginPath(); ctx.arc(cx, cy, cell * 0.62, -1.57, -1.57 + 6.28 * (game.power / tunables.powerTime)); ctx.stroke(); }
