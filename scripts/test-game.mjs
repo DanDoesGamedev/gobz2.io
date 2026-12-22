@@ -137,6 +137,11 @@ test('Octopus: slower away from walls, dragged back when you let go', () => {
   game.input.want = 'right'; run(0.3, idle); assert.ok(p.x + p.t > 1.5, 'it may leave the wall'); assert.ok(game.tentacle || p.x >= 5); assert.ok(p.x < 4, 'but slowly');
   game.input.want = null; run(1.5, idle); assert.ok(game.touchesWall(p.x, p.y)); assert.equal(game.tentacle, null);
 });
+test('Snake: heals over time, and an enemy on its tail hurts', () => {
+  fresh(['snake']); game.hp = 5; run(10.2, () => { game.enemies = []; }); assert.equal(game.hp, 6);
+  Object.assign(game.player, { x: 1, y: 3, t: 0, dir: 'right' }); game.trail = []; game.input.want = 'right'; run(0.45, () => { game.enemies = []; }); game.input.want = null;
+  const hp = game.hp; foe(-2, 0, 9); run(0.05); assert.equal(game.hp, hp - 1);
+});
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);

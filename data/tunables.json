@@ -105,7 +105,7 @@
   "snakeBase": 6,
   "snakePerPips": 6,
   "snakeMax": 30,
-  "snakeSkip": 4,
+  "snakeSkip": 8,
   "shellArc": 60,
   "secretReveal": 2.2,
   "spawnGrace": 15,
@@ -176,5 +176,6 @@
   "moveLen": 0,
   "bounceHold": 2.5,
   "tentaclePull": 1.3,
-  "tentacleDrag": 0.32
+  "tentacleDrag": 0.32,
+  "regen": 0
 }
