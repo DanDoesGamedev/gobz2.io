@@ -71,7 +71,7 @@ function newRun() {
   game.world = createWorld({ rooms, biomes, tunables, seed: game.seed });
   game.player = makeActor({ x: 3, y: 3 }, 'right');
   game.player.moving = false;
-  game.input.want = null; game.input.held = []; Object.assign(game, { hopCd: 0, jumpT: 0, jumpCd: 0, bounceLeft: 0, bounceStacks: 0, bounceAnim: 0, pauseT: 0, tileCount: 0, trail: [], tentacle: null, lean: [0, 0] });
+  game.input.want = null; game.input.held = []; Object.assign(game, { hopCd: 0, jumpT: 0, jumpCd: 0, bounceLeft: 0, bounceStacks: 0, bounceAnim: 0, pauseT: 0, tileCount: 0, trail: [], tentacle: null, lean: [0, 0], spikeCd: 0, spikeMax: 1 });
   const ch = character();
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   refreshActive(); weapons.reset(); hudKey = ''; $('treeView').hidden = true;
@@ -682,6 +682,7 @@ function update(dt) {
     hopDepth: () => 1 + stat('moveLen'),
     hop: () => { if (stat('hopOn') <= 0 || game.hopCd > 0) return false; game.hopCd = moveCd(stat('hopCd')); game.phasing = true; moveStart(); audio.sfx('phase'); burst(player.x, player.y, '#c4b5fd', 12); return true; },
   });
+  if (game.spikeCd > 0 && (game.spikeCd -= dt) <= 0) audio.sfx('regrow');
   game.hopCd -= dt; game.jumpT = Math.max(0, game.jumpT - dt); game.jumpCd -= dt; game.bounceAnim = Math.max(0, game.bounceAnim - dt);
   if (game.hopping && game.jumpT <= 0) { game.hopping = false; moveEnd(actorPos(player)); }
   if (game.bounceStacks > 0 && (game.bounceT -= dt) <= 0) { game.bounceStacks--; game.bounceT = 0.6; } // the boost fades
@@ -777,8 +778,8 @@ function update(dt) {
     const ep = actorPos(e);
     e.hitCd = Math.max(0, e.hitCd - dt);
     if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini ? 1 : Math.sqrt(mut('enemyScale'))) + weapons.girth(e) + (game.dashing ? weapons.size(0.6) - 0.6 : 0)) continue;
-    if (stat('spikyOn') > 0 && e.hitCd <= 0 && game.power <= 0) { // Spiky: touching hurts them
-      e.hitCd = tunables.hitCooldown; weapons.retaliate(e);
+    if (stat('spikyOn') > 0 && game.spikeCd <= 0 && e.hitCd <= 0 && game.power <= 0) { // Spiky: touching hurts them, not you, and breaks the spikes for a while
+      e.hitCd = tunables.hitCooldown; game.spikeCd = game.spikeMax = weapons.cd(tunables.spikeRegrow); game.invuln = Math.max(game.invuln, 0.35); audio.sfx('snap'); burst(ep.x, ep.y, '#d6d3d1', 12); weapons.retaliate(e);
       if (e.hp <= 0 || weapons.hit(e, tunables.spikeDamage)) continue;
     }
     if (game.power > 0 && e.boss) { if (e.hitCd <= 0) { e.hitCd = tunables.hitCooldown; damageEnemy(e, tunables.bossPowerDamage); } } // too big to eat whole
@@ -789,7 +790,6 @@ function update(dt) {
       if (e.body?.thorns && game.invuln <= 0 && !absorbHit() && hurtPlayer(nameOf(e), e.body.thorns)) return gameOver();
       weapons.hit(e, stat('dashDamage'));
     } else if (game.invuln <= 0) { // otherwise contact hurts and the enemy survives
-      if (stat('spikyOn') > 0 && game.curSpeed >= (e.curSp || 0)) continue; // Spiky: only enemies faster than you hurt
       if (blockHit(e)) continue;
       if (hurtPlayer(nameOf(e))) return gameOver();
     }
@@ -981,7 +981,11 @@ function draw() {
   if (has('guardOn')) { const half = guardArc() * Math.PI / 180; ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = lw * 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, cell * 0.66, ang - half, ang + half); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineWidth = lw; }
   weapons.drawHeld(ctx, cell, ang);
   if (has('shellOn')) { ctx.strokeStyle = '#b45309'; ctx.lineWidth = lw * 2.6; ctx.beginPath(); ctx.arc(0, 0, cell * 0.5, ang + 2.2, ang + 4.08); ctx.stroke(); ctx.lineWidth = lw; }
-  if (has('spikyOn')) { ctx.fillStyle = '#d6d3d1'; for (let k = 0; k < 8; k++) { const a = k * 0.785 + tt2 * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * cell * 0.62, Math.sin(a) * cell * 0.62); ctx.lineTo(Math.cos(a + 0.12) * cell * 0.42, Math.sin(a + 0.12) * cell * 0.42); ctx.lineTo(Math.cos(a - 0.12) * cell * 0.42, Math.sin(a - 0.12) * cell * 0.42); ctx.fill(); } }
+  if (has('spikyOn')) { // spikes shoot back out over the last fifth of a second; the ring underneath fills up until then
+    const left = Math.max(0, game.spikeCd), out = left > 0 ? Math.max(0, 1 - left / 0.2) : 1, tip = 0.42 + 0.24 * (out < 1 ? out * 1.25 : 1);
+    if (left > 0) { ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = lw * 1.3; ctx.beginPath(); ctx.arc(0, 0, cell * 0.72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left / game.spikeMax)); ctx.stroke(); ctx.lineWidth = lw; }
+    ctx.fillStyle = '#d6d3d1'; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + tt2 * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * cell * tip, Math.sin(a) * cell * tip); ctx.lineTo(Math.cos(a + 0.16) * cell * 0.4, Math.sin(a + 0.16) * cell * 0.4); ctx.lineTo(Math.cos(a - 0.16) * cell * 0.4, Math.sin(a - 0.16) * cell * 0.4); ctx.fill(); }
+  }
   ctx.restore();
   const chew = game.player.moving || game.dashing ? 0.5 + 0.5 * Math.sin(tt2 * 16) : 0, flash = Math.max(0, game.shootFlash || 0) * 6;
   const sq = game.bounceAnim > 0 ? 0.55 * Math.sin(Math.PI * game.bounceAnim / 0.4) * (game.bounceAnim > 0.2 ? 1 : -0.5) : 0, wall = game.bounceWall || [1, 0], wa = Math.atan2(wall[1], wall[0]); // Bouncy: flatten against the wall, then stretch

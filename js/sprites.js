@@ -127,7 +127,12 @@ export function drawGoblin(ctx, x, y, r, dir, skin, mouth, t, look = {}) {
   if (hat === 'horns') { ctx.fillStyle = accent; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(r * 0.05, s * r * 0.75); ctx.lineTo(r * 0.75, s * r * 1.3); ctx.lineTo(r * 0.45, s * r * 0.7); ctx.fill(); } ctx.fillStyle = skin; }
   const open = 0.12 + mouth * 0.85;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, open, TAU - open); ctx.closePath(); ctx.fill();
-  if (hat === 'headband') { ctx.strokeStyle = accent; ctx.lineWidth = r * 0.28; ctx.beginPath(); ctx.moveTo(-r * 0.2, -r * 0.92); ctx.lineTo(-r * 0.2, r * 0.92); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-r * 0.2, r * 0.7); ctx.lineTo(-r * 1.2, r * 0.9); ctx.stroke(); } // tails trail behind
+  if (hat === 'headband') { // a curved band round the back of the head, with a knot and two short tails
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, open, TAU - open); ctx.lineTo(0, 0); ctx.clip(); ctx.strokeStyle = accent; ctx.lineWidth = r * 0.26; ctx.beginPath(); ctx.ellipse(-r * 0.12, 0, r * 0.3, r * 1.05, 0, Math.PI / 2, Math.PI * 1.5); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = accent; const w = Math.sin(t * 8) * r * 0.12;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-r * 0.92, 0); ctx.quadraticCurveTo(-r * 1.2, s * r * 0.1 + w, -r * 1.5, s * r * 0.34 + w); ctx.lineTo(-r * 1.32, s * r * 0.04 + w); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(-r * 0.95, 0, r * 0.15, 0, TAU); ctx.fill();
+  }
   if (hat === 'crown') { ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(-r * 0.15, 0, r * 0.6, Math.PI * 0.5, Math.PI * 1.5); ctx.fill(); }
   ctx.fillStyle = '#fff'; // fangs along the jaw edges
   for (const s of [-1, 1]) { const a = s * open; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98); ctx.lineTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62 - s * r * 0.12); ctx.lineTo(Math.cos(a - s * 0.3) * r * 0.9, Math.sin(a - s * 0.3) * r * 0.9); ctx.fill(); }

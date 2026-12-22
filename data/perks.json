@@ -123,7 +123,7 @@
   "id": "spiky",
   "icon": "🦔",
   "name": "Spiky",
-  "text": "Touching enemies hurts them. You only take contact damage from enemies faster than you",
+  "text": "Enemies that touch you get hurt instead of you. Each hit snaps the spikes off for 2s, and without them you are open",
   "slot": "body",
   "mods": {
    "spikyOn": {
