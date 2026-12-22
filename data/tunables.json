@@ -167,5 +167,6 @@
   "swordArc": 170,
   "swingTime": 0.26,
   "mineCd": 4,
-  "mineMoveMul": 2
+  "mineMoveMul": 2,
+  "lanceCd": 1.2
 }

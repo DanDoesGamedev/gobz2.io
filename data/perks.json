@@ -418,7 +418,7 @@
   "id": "lance",
   "icon": "🔱",
   "name": "Lance",
-  "text": "Unlocks Lance: a spear 1 tile ahead. Damage grows with your speed. No button",
+  "text": "Weapon: a spear ahead of you. Faster means more damage. A kill pulls it back for 1.2s. No button",
   "slot": "weapon",
   "mods": {
    "lanceOn": {

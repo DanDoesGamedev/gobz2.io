@@ -69,15 +69,22 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     game.swings = game.swings.filter(w => w.t < 1.35); // a moment after the swing for the trail to fade
   }
 
-  // --- Lance: a spear ahead of you; hits scale with how fast you are going
+  // --- Lance: a spear ahead of you; hits scale with how fast you are going. A kill pulls it back in until it is ready again.
+  const spears = () => Array.from({ length: 1 + extra() }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.6); // angles, straight ahead first
   function updateLance(dt, pp) {
+    game.lanceOut = Math.max(0, Math.min(1, (game.lanceOut ?? 1) + (game.lanceCd > 0 ? -dt * 10 : dt * 6))); // snaps back, slides out
     for (const e of game.enemies) e.lanceCd = Math.max(0, (e.lanceCd || 0) - dt);
-    if (!has('lanceOn') || game.curSpeed <= 0) return;
-    const [fx, fy] = faceVec(game.player.dir), len = reach(stat('lanceLen'));
-    for (const e of [...game.enemies]) {
-      if (e.lanceCd > 0) continue;
-      const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
-      if (along >= 0 && along <= len + 0.3 + girth(e) && side <= size(0.5) + girth(e)) { e.lanceCd = T.hitCooldown; hit(e, stat('lanceDamage') * game.curSpeed / T.playerSpeed); shake(0.05); }
+    if (!has('lanceOn') || game.lanceCd > 0 || game.curSpeed <= 0) return;
+    const len = reach(stat('lanceLen'));
+    for (const a of spears()) {
+      const fx = Math.cos(facing() + a), fy = Math.sin(facing() + a);
+      for (const e of [...game.enemies]) {
+        if (e.lanceCd > 0) continue;
+        const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
+        if (along < 0 || along > len + 0.3 + girth(e) || side > size(0.5) + girth(e)) continue;
+        e.lanceCd = T.hitCooldown; hit(e, stat('lanceDamage') * game.curSpeed / T.playerSpeed); shake(0.05);
+        if (e.hp <= 0) { game.lanceCd = cd(stat('lanceCd')); sfx('retract'); return; }
+      }
     }
   }
 
@@ -169,7 +176,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
 
   return {
     hit, blastAt, absorb, refund, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
-    reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
+    reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, lanceOut: 1, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
     update(dt, pp) {
       for (const k of ['shootCd', 'swordCd', 'dashCd', 'blastCd', 'lanceCd']) game[k] = Math.max(0, game[k] - dt);
       for (const q of game.queue) if ((q.t -= dt) <= 0) q.run();
@@ -188,6 +195,12 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     },
     // Drawn in the player's own space (origin at the body): weapons at rest in the hand
     drawHeld(ctx, cell, ang) {
+      if (has('lanceOn')) for (const a of spears()) {
+        const L = cell * (0.15 + (reach(stat('lanceLen')) + 0.15) * (game.lanceOut ?? 1)), w = Math.max(1.5, cell / 12) * 1.3;
+        ctx.save(); ctx.rotate(ang + a); ctx.globalAlpha *= game.lanceCd > 0 ? 0.5 : 1; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(cell * 0.25, 0); ctx.lineTo(L + cell * 0.05, 0); ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.moveTo(L + cell * 0.3, 0); ctx.lineTo(L, -cell * 0.13 * size(1)); ctx.lineTo(L, cell * 0.13 * size(1)); ctx.fill(); ctx.restore();
+      }
       if (has('swordOn') && !game.swings.length) { ctx.save(); ctx.globalAlpha *= game.swordCd > 0 ? 0.5 : 1; ctx.rotate(ang + 0.9 * (game.swingDir || 1)); blade(ctx, cell, 1); ctx.restore(); }
     },
     // World layer: everything that is not attached to the player's body

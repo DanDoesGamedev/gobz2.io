@@ -161,6 +161,10 @@ test('Mines drop on a timer, faster while you move', () => {
   const drops = want => { fresh(['mine']); game.mineT = 4; let n = 0; game.input.want = want; run(3.9, () => { game.enemies = []; game.invuln = 1; n += game.mines.length; game.mines = []; }); game.input.want = null; return n; };
   assert.equal(drops(null), 0); assert.ok(drops('right') >= 1);
 });
+test('Lance pulls back after a kill and cannot hit until it is ready', () => {
+  fresh(['lance']); game.input.want = 'right'; run(0.05); foe(1, 0, 1); run(0.05); assert.equal(game.kills, 1); assert.ok(game.lanceCd > 1);
+  const e = foe(1, 0, 99); run(0.05); assert.equal(e.hp, 99); game.input.want = null;
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
