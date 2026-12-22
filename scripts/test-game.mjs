@@ -132,12 +132,10 @@ test('Escape mode: the portal opens at the exit depth and wins the run', () => {
 test('Endless mode has no portal', () => {
   fresh(); game.depth = T.exitDepth; game.input.want = 'right'; run(1, () => { game.hp = 3; }); game.input.want = null; assert.equal(game.portal, null);
 });
-test('a Gecko can leave the start room', () => {
-  for (const seed of [1, 2, 3]) {
-    fresh(['gecko'], seed); const w = game.world, q = [[game.player.x, game.player.y]], seen = new Set([q[0].join()]);
-    while (q.length && seen.size < 400) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [x + dx, y + dy]; if (!w.isWall(...n) && !seen.has(n.join()) && game.touchesWall(...n)) { seen.add(n.join()); q.push(n); } } }
-    assert.ok(seen.size >= 400, `only ${seen.size} tiles reachable`);
-  }
+test('Octopus: slower away from walls, dragged back when you let go', () => {
+  fresh(['octopus']); const p = game.player; Object.assign(p, { x: 1, y: 2, t: 0, dir: 'right' }); const idle = () => { game.enemies = []; };
+  game.input.want = 'right'; run(0.3, idle); assert.ok(p.x + p.t > 1.5, 'it may leave the wall'); assert.ok(game.tentacle || p.x >= 5); assert.ok(p.x < 4, 'but slowly');
+  game.input.want = null; run(1.5, idle); assert.ok(game.touchesWall(p.x, p.y)); assert.equal(game.tentacle, null);
 });
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);

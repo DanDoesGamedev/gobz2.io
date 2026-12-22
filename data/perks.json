@@ -45,10 +45,10 @@
   }
  },
  {
-  "id": "gecko",
-  "icon": "🦎",
-  "name": "Gecko",
-  "text": "+2 hearts. Jumps to a wall when taken; once touching a wall you must keep touching one. Enemies see you from half as far",
+  "id": "octopus",
+  "icon": "🐙",
+  "name": "Octopus",
+  "text": "+2 hearts, and enemies only notice you from half as far. In the open a tentacle grabs the nearest wall: slow going away, and it drags you back when you let go",
   "slot": "body",
   "mods": {
    "maxHp": {

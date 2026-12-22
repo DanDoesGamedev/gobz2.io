@@ -146,11 +146,11 @@
  },
  {
   "id": "gex",
-  "name": "Gex",
+  "name": "Otto",
   "color": "#2dd4bf",
-  "text": "Gecko body + Lance",
+  "text": "Octopus body + Lance",
   "start": [
-   "gecko",
+   "octopus",
    "lance"
   ],
   "unlock": {
@@ -159,8 +159,7 @@
   "look": {
    "ears": "none",
    "eyes": 3,
-   "hat": "horns",
-   "accent": "#134e4a"
+   "hat": "none"
   }
  },
  {
