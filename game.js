@@ -5,6 +5,7 @@ import { createAudio } from './js/audio.js';
 import { drawCrown, drawEnemy, drawBodyFx, drawGoblin, drawTentacles, bodyParticle } from './js/sprites.js';
 import { createBosses } from './js/bosses.js';
 import { createWeapons } from './js/weapons.js';
+import { createEnemies } from './js/enemies.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
 
 const load = f => fetch('data/' + f).then(r => r.json());
@@ -228,6 +229,7 @@ const bosses = createBosses({
     return hitPlayer(b.by);
   },
 });
+const foes = createEnemies({ game, tunables, addHazard, sfx: n => audio.sfx(n) });
 function miniOf(row, e, dir) { // a small one-hit copy, from Splitters and bosses
   const m = makeActor({ x: e.x, y: e.y }, dir);
   Object.assign(m, { row: { ...row, name: 'Mini ' + row.name, hp: 1 }, hp: 1, hitCd: 0.6, chunk: e.chunk, home: e.home, speed: row === enemyById.slime ? 5.2 : row.speed * 0.8, mini: true });
@@ -236,11 +238,15 @@ function miniOf(row, e, dir) { // a small one-hit copy, from Splitters and bosse
 }
 const nameOf = e => (e.body ? e.body.name + ' ' : '') + e.row.name;
 function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome, maybe with a body ability
-  const pool = c.biome.enemies, row = enemyById[pool[Math.floor(rnd() * pool.length)]];
+  const pool = c.biome.enemies.map(id => enemyById[id]).filter(r => c.ring >= (r.from || 0)), row = pool[Math.floor(rnd() * pool.length)];
+  let e; for (let i = row.pack || 1; i > 0; i--) e = placeEnemy(row, i > 1 ? c.floor[Math.floor(rnd() * c.floor.length)] : t, c, rnd);
+  return e;
+}
+function placeEnemy(row, t, c, rnd) {
   const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
   Object.assign(e, { row, hp: row.hp, home: c.floor, hitCd: 0, chunk: c.cx + ',' + c.cy, speed: row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * c.ring) });
   e.choose = enemyChooser(game.world, () => mindOf(e), playerInfo);
-  if (rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) giveBody(e, bodyRows[Math.floor(rnd() * bodyRows.length)]);
+  if (!row.small && rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) giveBody(e, bodyRows[Math.floor(rnd() * bodyRows.length)]);
   game.enemies.push(e);
   return e;
 }
@@ -259,6 +265,7 @@ function spawnPickup(type) {
 }
 
 function damageEnemy(e, dmg) {
+  const through = e.boss ? 1 : foes.armour(e); if (through < 1) { dmg *= through; const q = actorPos(e), [x, y] = faceVec(e.dir); burst(q.x + x * 0.4, q.y + y * 0.4, '#e2e8f0', 4); audio.sfx('clang'); }
   e.hp -= dmg; burst(e.x, e.y, e.row.color, 5); audio.sfx('kill');
   if (e.hp <= 0) { const i = game.enemies.indexOf(e); if (i >= 0) killEnemy(i, actorPos(e)); }
 }
@@ -398,7 +405,7 @@ function stat(name) {
 game.stat = stat; game.perkById = perkById; game.pickPerk = (p, out) => pickPerk(p, out); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
 game.steer = d => steer(d); game.touchesWall = touchesWall; game.meta = meta; game.characters = charRows; game.setCharacter = id => { charId = id; };
 game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows; game.mutPrefs = mutPrefs; game.rollMutator = rollMutator;
-game.setMode = setMode; game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows;
+game.setMode = setMode; game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows; game.enemyById = enemyById;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
@@ -730,9 +737,9 @@ function update(dt) {
   if (game.pending > 0) { openPerks(); return; }
   // enemies near the player act; far ones wait
   game.invuln = Math.max(0, game.invuln - dt);
-  for (const e of game.enemies) {
+  for (const e of [...game.enemies]) {
     if (Math.hypot(e.x - player.x, e.y - player.y) > tunables.activeTiles) continue;
-    let sp = e.speed * (e.boss ? bosses.think(e, dt, pp) : 1);
+    let sp = e.speed * (e.boss ? bosses.think(e, dt, pp) : foes.think(e, dt, pp));
     if (e.body?.id === 'charger') sp *= e.straight >= 3 ? tunables.chargerFast : tunables.chargerSlow;
     if (e.body?.id === 'blinker') {
       e.blinkT -= dt;
@@ -744,7 +751,7 @@ function update(dt) {
     }
     e.slowT = Math.max(0, (e.slowT || 0) - dt); if (e.slowT > 0) sp *= tunables.slowMul;
     e.curSp = sp * tunables.enemySpeedMul * mut('speedMul') * mut('enemySpeedMul');
-    advance(e, e.curSp * dt, e.choose);
+    advance(e, e.curSp * dt, foes.rushing(e) ? a => (canGo(world, a.x, a.y, a.dir) ? a.dir : null) : e.choose);
     if (e.body?.tail) { // Snake body: remember where the head has been
       const q = actorPos(e), last = (e.trail ||= [])[0];
       if (!last || Math.hypot(last.x - q.x, last.y - q.y) >= tunables.snakeSegGap) e.trail.unshift(q);
@@ -777,7 +784,7 @@ function update(dt) {
     const e = game.enemies[i]; if (!e) continue; // a blast took several at once
     const ep = actorPos(e);
     e.hitCd = Math.max(0, e.hitCd - dt);
-    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini ? 1 : Math.sqrt(mut('enemyScale'))) + weapons.girth(e) + (game.dashing ? weapons.size(0.6) - 0.6 : 0)) continue;
+    if (Math.hypot(ep.x - pp.x, ep.y - pp.y) > tunables.hitRadius * (e.mini || e.row.small ? 0.8 : Math.sqrt(mut('enemyScale'))) + weapons.girth(e) + (game.dashing ? weapons.size(0.6) - 0.6 : 0)) continue;
     if (stat('spikyOn') > 0 && game.spikeCd <= 0 && e.hitCd <= 0 && game.power <= 0) { // Spiky: touching hurts them, not you, and breaks the spikes for a while
       e.hitCd = tunables.hitCooldown; game.spikeCd = game.spikeMax = weapons.cd(tunables.spikeRegrow); game.invuln = Math.max(game.invuln, 0.35); audio.sfx('snap'); burst(ep.x, ep.y, '#d6d3d1', 12); weapons.retaliate(e);
       if (e.hp <= 0 || weapons.hit(e, tunables.spikeDamage)) continue;
@@ -909,12 +916,14 @@ function draw() {
   for (const e of game.enemies) {
     const ep = actorPos(e), ex = ox + (ep.x + 0.5) * cell, ey = oy + (ep.y + 0.5) * cell;
     if (ex < -cell || ey < -cell || ex > canvas.width + cell || ey > canvas.height + cell) continue;
-    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : 0.4) * (e.boss ? e.boss.scale : mut('enemyScale'));
+    if (e.row.aura) { ctx.strokeStyle = e.row.color; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(tt * 3); ctx.setLineDash([cell / 5, cell / 6]); ctx.lineWidth = Math.max(1.5, cell / 18); ctx.beginPath(); ctx.arc(ex, ey, cell * e.row.aura.radius, tt * 0.4, tt * 0.4 + 6.28); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    const ed = DIRS[e.dir], idle = e.row.behaviour === 'lurk' && !e.moving, r = cell * (e.mini ? 0.27 : e.row.small ? 0.2 : 0.4) * (e.boss ? e.boss.scale : mut('enemyScale'));
     if (e.boss) { halo(e.windup > 0 ? '#ef4444' : e.row.color, ex, ey, cell * (2.4 + 0.2 * Math.sin(tt * 4))); if (e.windup > 0) ctx.translate((Math.random() - 0.5) * cell * 0.12, 0); }
     if (e.body) halo(e.row.color, ex, ey, cell * 1.3); // only modified enemies carry their own light
     if (e.trail) for (let i = e.trail.length - 1; i > 0; i--) { ctx.fillStyle = i % 2 ? e.row.color : '#f8fafc'; ctx.beginPath(); ctx.arc(ox + (e.trail[i].x + 0.5) * cell, oy + (e.trail[i].y + 0.5) * cell, cell * (0.28 - 0.025 * i), 0, 7); ctx.fill(); }
-    ctx.globalAlpha = idle ? 0.6 : e.body?.phase ? 0.55 : (e.body?.id === 'blinker' && e.blinkT < 1 && Math.floor(e.blinkT * 10) % 2 ? 0.3 : 1);
-    drawEnemy(ctx, e.row.id, ex, ey, r, ed, tt, e.row.color, { idle });
+    ctx.globalAlpha = idle && !e.row.disguise ? 0.6 : e.body?.phase ? 0.55 : (e.body?.id === 'blinker' && e.blinkT < 1 && Math.floor(e.blinkT * 10) % 2 ? 0.3 : 1);
+    drawEnemy(ctx, e.row.id, ex, ey, r * (e.aim > 0 && e.row.shoot ? 1.25 : 1), ed, tt, e.row.color, { idle, aim: e.aim > 0, rushing: e.rushing > 0 });
+    if (e.buffed > 0) { ctx.strokeStyle = '#c084fc'; ctx.lineWidth = Math.max(1.5, cell / 16); for (const s of [0.5, 0.95]) { ctx.beginPath(); ctx.moveTo(ex - r * 0.5, ey - r * s); ctx.lineTo(ex, ey - r * (s + 0.4)); ctx.lineTo(ex + r * 0.5, ey - r * s); ctx.stroke(); } }
     if (e.slowT > 0) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1.5, cell / 14); for (let k = 0; k < 3; k++) { const a = tt * 5 + k * 2.09; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * r * 0.9, ey - r * 0.9 + Math.sin(a) * r * 0.3, r * 0.12, 0, 7); ctx.stroke(); } } // dazed
     if (e.body) drawBodyFx(ctx, e.body.id, ex, ey, r, ed, tt, e);
     if (e.boss) { ctx.setTransform(1, 0, 0, 1, 0, 0); drawCrown(ctx, ex, ey - r * 0.95, r * 0.6); }

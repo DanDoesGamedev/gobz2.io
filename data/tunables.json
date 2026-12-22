@@ -178,5 +178,6 @@
   "tentaclePull": 1.3,
   "tentacleDrag": 0.32,
   "regen": 0,
-  "spikeRegrow": 2
+  "spikeRegrow": 2,
+  "aimTime": 0.55
 }

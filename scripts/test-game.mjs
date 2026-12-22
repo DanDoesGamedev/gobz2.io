@@ -146,6 +146,19 @@ test('Spiky: a hit breaks the spikes for 2s, and then contact hurts', () => {
   fresh(['spiky']); const e = foe(0, 0, 99); run(0.05); assert.ok(e.hp < 99); assert.equal(game.hp, 3); assert.ok(game.spikeCd > 1.8);
   run(0.6); assert.equal(game.hp, 2); game.enemies = []; run(2); assert.ok(game.spikeCd <= 0);
 });
+// Puts one enemy of a given kind near the player, hunting as normal
+function meet(id, dx, dy, extra = {}) { const row = game.enemyById[id], e = foe(dx, dy, row.hp); Object.assign(e, { row, speed: row.speed, ...extra }); return e; }
+test('Spitter warns, then spits a bolt you can dodge', () => {
+  fresh(); const e = meet('spitter', 2, 0, { shotT: 0 }); run(0.1); assert.ok(e.aim > 0); assert.equal(game.bolts.length, 0); run(0.6); assert.ok(game.bolts.length === 1 || game.hp < 3);
+});
+test('Bone Knight blocks the front, not the back', () => {
+  fresh(); const e = meet('knight', 2, 0, { dir: 'left' }); game.damage(e, 1); assert.ok(e.hp > 2.8); e.dir = 'right'; game.damage(e, 1); assert.ok(e.hp < 1.9);
+});
+test('Cinder lights a circle instead of touching you; Slider rushes down its line; Shaman speeds others up', () => {
+  fresh(); const c = meet('cinder', 1, 0); run(0.05); assert.equal(game.hazards.length, 1); assert.ok(!game.enemies.includes(c)); assert.equal(game.hp, 3);
+  fresh(); const s = meet('slider', 2, 0); run(0.1); assert.ok(s.aim > 0); game.invuln = 9; run(0.7); assert.ok(s.rushing > 0 || s.x < 4);
+  fresh(); const a = meet('skull', 2, 0); run(0.02); const slow = a.curSp; meet('shaman', 2, 1); run(0.02); assert.ok(a.curSp > slow * 1.3);
+});
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);

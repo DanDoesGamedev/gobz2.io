@@ -9,7 +9,7 @@
   "enemies": [
    "slime",
    "bat"
-  ],
+  , "mite", "spitter"],
   "music": {
    "bpm": 112,
    "root": 45,
@@ -65,7 +65,7 @@
   "enemies": [
    "skull",
    "wraith"
-  ],
+  , "knight", "mimic", "mite"],
   "music": {
    "bpm": 118,
    "root": 43,
@@ -122,7 +122,7 @@
    "imp",
    "lurker",
    "bat"
-  ],
+  , "cinder", "shaman", "spitter"],
   "music": {
    "bpm": 136,
    "root": 40,
@@ -181,7 +181,7 @@
    "golem",
    "wraith",
    "skull"
-  ],
+  , "slider", "shaman", "knight"],
   "music": {
    "bpm": 104,
    "root": 47,
