@@ -72,6 +72,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
+  Object.assign(game, { spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
@@ -148,13 +149,34 @@ function spawnEnemies(c) {
   for (let i = 0; i < tunables.enemyMaxPerChunk; i++) if (rnd() < tunables.enemyBase + tunables.enemyPerRing * (c.ring - 1) - i * 0.25) n++;
   for (let i = 0; i < n; i++) spawnOne(c.floor[Math.floor(rnd() * c.floor.length)], c, rnd);
 }
+// What an enemy acts like right now: its own row, unless a mutator or a camping player overrides it.
+function mindOf(e) {
+  if (e.late && game.stillT > tunables.spawnStillAfter) return { ...e.row, behaviour: 'chase', sight: tunables.huntSight };
+  return game.mutator?.behaviour ? { ...e.row, behaviour: game.mutator.behaviour, sight: game.mutator.sight ?? e.row.sight } : e.row;
+}
+// Enemies also arrive over time. Staying in one spot makes them come faster, and the late ones hunt you.
+function updateSpawns(dt, pp) {
+  if (Math.hypot(pp.x - game.camp.x, pp.y - game.camp.y) > tunables.spawnCampRadius) { game.camp = { ...pp }; game.stillT = 0; }
+  game.stillT += dt;
+  game.spawnT -= dt * (game.stillT > tunables.spawnStillAfter ? tunables.spawnStillMul : 1);
+  if (game.spawnT > 0) return;
+  game.spawnT = Math.max(tunables.spawnEveryMin, tunables.spawnEvery - tunables.spawnDepthCut * game.depth);
+  if (game.enemies.filter(e => Math.hypot(e.x - pp.x, e.y - pp.y) < tunables.activeTiles).length >= tunables.spawnMax) return;
+  const cx = Math.floor(pp.x / 7), cy = Math.floor(pp.y / 7), rnd = n => Math.floor(Math.random() * n);
+  for (let tries = 0; tries < 30; tries++) {
+    const c = game.world.chunk(cx + rnd(5) - 2, cy + rnd(5) - 2), t = c.floor[rnd(c.floor.length)], d = Math.hypot(t.x - pp.x, t.y - pp.y);
+    if (d < tunables.spawnMinDist || d > tunables.spawnMaxDist) continue;
+    const e = spawnOne(t, c); e.late = true; burst(t.x, t.y, e.row.color, 14); ring(t.x, t.y, 0.9);
+    return;
+  }
+}
 function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome, maybe with a body ability
   const pool = c.biome.enemies, row = enemyById[pool[Math.floor(rnd() * pool.length)]];
   const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
   Object.assign(e, { row, hp: row.hp, home: c.floor, hitCd: 0, chunk: c.cx + ',' + c.cy });
   if (rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) { e.body = bodyRows[Math.floor(rnd() * bodyRows.length)]; e.hp += e.body.hpAdd || 0; e.blinkT = e.body.blinkEvery || 0; }
   e.speed = row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * c.ring) * (e.body?.speedMul || 1);
-  e.choose = enemyChooser(game.world, () => (game.mutator?.behaviour ? { ...row, behaviour: game.mutator.behaviour, sight: game.mutator.sight ?? row.sight } : row), playerInfo);
+  e.choose = enemyChooser(game.world, () => mindOf(e), playerInfo);
   game.enemies.push(e);
   return e;
 }
@@ -641,6 +663,7 @@ function update(dt) {
     advance(e, e.curSp * dt, e.choose);
     if (e.body && e.onScreen > 0 && Math.random() < dt * 6) { const q = actorPos(e); game.parts.push({ x: q.x + (Math.random() - 0.5) * 0.6, y: q.y + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5) - 0.5, life: 0.5, color: bodyParticle[e.body.id] }); }
   }
+  updateSpawns(dt, pp);
   game.power = Math.max(0, game.power - dt);
   if (here?.type === 'spikes' && spikeState(here) === 'up' && game.invuln <= 0 && game.power <= 0) {
     if (!absorbHit()) { game.hp--; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); }

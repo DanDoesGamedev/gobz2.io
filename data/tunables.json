@@ -113,5 +113,16 @@
   "snakeMax": 30,
   "snakeSkip": 4,
   "shellArc": 60,
-  "secretReveal": 2.2
+  "secretReveal": 2.2,
+  "spawnGrace": 15,
+  "spawnEvery": 10,
+  "spawnEveryMin": 3.5,
+  "spawnDepthCut": 0.5,
+  "spawnStillAfter": 4,
+  "spawnStillMul": 3,
+  "spawnCampRadius": 4,
+  "spawnMax": 18,
+  "spawnMinDist": 8,
+  "spawnMaxDist": 15,
+  "huntSight": 30
 }

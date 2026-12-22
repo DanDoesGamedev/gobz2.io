@@ -41,6 +41,15 @@ test('every perk can be picked without breaking the game', () => {
   for (const p of Object.values(game.perkById)) { fresh([p.id]); game.input.want = 'right'; run(1); }
   game.input.want = null;
 });
+test('enemies arrive over time, and faster when you camp', () => {
+  const arrivals = move => {
+    fresh(); let n = 0;
+    run(30, () => { game.hp = 3; game.invuln = 1; n += game.enemies.filter(e => e.late && !e.counted && (e.counted = true)).length; if (move) { game.camp = { x: 999, y: 999 }; } });
+    return n;
+  };
+  const still = arrivals(false), moving = arrivals(true);
+  assert.ok(moving >= 1, `moving ${moving}`); assert.ok(still > moving, `still ${still} vs moving ${moving}`);
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
