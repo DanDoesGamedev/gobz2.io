@@ -1,0 +1,8 @@
+[
+ { "id": "power", "icon": "💥", "name": "Damage", "does": { "*": "hits harder" } },
+ { "id": "haste", "icon": "⚡", "name": "Haste", "does": { "shoot": "fires faster", "sword": "swings more often", "lance": "back out sooner", "blast": "recharges sooner", "mine": "drops faster", "barrier": "recharges sooner", "minions": "bite faster", "chain": "spins faster", "dash": "recharges sooner" } },
+ { "id": "area", "icon": "⭕", "name": "Size", "does": { "shoot": "bigger shots", "sword": "wider swipe", "lance": "thicker spear", "blast": "bigger ring", "mine": "bigger blast", "barrier": "bigger bubble", "minions": "bigger bites", "chain": "bigger ball", "guard": "covers more", "dash": "hits wider" } },
+ { "id": "range", "icon": "🏹", "name": "Range", "does": { "shoot": "flies further", "sword": "longer blade", "lance": "longer spear", "blast": "thrown ahead", "mine": "triggers from further", "barrier": "held out ahead", "minions": "hunt further", "chain": "longer chain", "dash": "goes further" } },
+ { "id": "count", "icon": "➕", "name": "Extra", "does": { "shoot": "+1 shot", "sword": "+1 blade behind you", "lance": "+1 spear", "blast": "+1 repeat", "mine": "+1 mine each time", "barrier": "+1 charge", "minions": "+1 minion", "chain": "+1 ball" } },
+ { "id": "crit", "icon": "🎲", "name": "Crit", "does": { "*": "can hit for triple" } }
+]

@@ -9,19 +9,41 @@ const TAU = Math.PI * 2;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); // angle folded into -PI..PI
 
-// `api` is what the game lends: { game, stat, tunables, damageEnemy, ring, burst, sfx }
-export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burst, sfx }) {
+// `api` is what the game lends: { game, stat, tunables, damageEnemy, ring, burst, sfx, takePip }
+export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burst, sfx, takePip }) {
   const has = id => stat(id) > 0;
-  const cd = base => base / stat('haste'), size = base => base * stat('area'), reach = base => base * stat('range');
+  // Stats that change from moment to moment sit on top of the perk stats.
+  const last = () => (has('lastStand') && game.hp === 1 ? 1 : 0), tilt = () => 1 + stat('tilt') * (game.curSpeed || 0) / T.playerSpeed;
+  const now = { power: () => stat('power') * tilt() * (1 + 0.75 * last()), haste: () => stat('haste') * (1 + 0.5 * last()), area: () => stat('area'), range: () => stat('range'), count: () => stat('count'), crit: () => stat('crit') };
+  const cd = base => base / now.haste(), size = base => base * stat('area'), reach = base => base * stat('range');
   const extra = () => Math.round(stat('count'));
   const girth = e => (e.boss ? 0.5 : 0); // bosses are easier to hit
   const facing = () => { const [x, y] = faceVec(game.player.dir); return Math.atan2(y, x); };
   const wallBetween = (a, b) => { const n = Math.ceil(dist(a, b) * 2); for (let i = 1; i < n; i++) if (game.world.isWall(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.y + (b.y - a.y) * i / n))) return true; return false; };
   const shake = v => { game.shake = Math.max(game.shake, v); };
 
-  // Every weapon hit goes through here.
-  function hit(e, base) { damageEnemy(e, base * stat('power')); }
-  function blastAt(p, r, base) { ring(p.x, p.y, r); for (const e of [...game.enemies]) if (dist(actorPos(e), p) <= r + girth(e)) hit(e, base); }
+  // Every weapon hit goes through here. `quiet` hits (bursts) set nothing else off, so perks cannot feed themselves forever.
+  function hit(e, base, quiet) {
+    const crit = Math.random() < now.crit(), at = actorPos(e);
+    if (crit) { ring(at.x, at.y, 0.7); burst(at.x, at.y, '#fde047', 8); }
+    if (has('slowHit')) e.slowT = stat('slowHit');
+    damageEnemy(e, base * now.power() * (crit ? T.critMul : 1));
+    if (!quiet && has('hitShock') && Math.random() < T.hitShockChance) later(0.05, () => blastAt(at, size(T.hitShockRadius), T.hitShockDamage, true));
+    return e.hp <= 0;
+  }
+  function blastAt(p, r, base, quiet) { ring(p.x, p.y, r); for (const e of [...game.enemies]) if (dist(actorPos(e), p) <= r + girth(e)) hit(e, base, quiet); }
+  // Perks that answer a kill, a lost heart or a level-up
+  function onKill(at) {
+    refund(stat('killRefund'));
+    if (has('killBoom')) later(0.12, () => blastAt(at, size(T.killBoomRadius), T.killBoomDamage, true));
+    if (has('dashReset') && game.dashing) game.dashCd = 0;
+    if (has('lifeKills') && ++game.lifeKills >= stat('lifeKills')) { game.lifeKills = 0; if (game.hp < stat('maxHp')) { game.hp++; sfx('pickup'); burst(at.x, at.y, '#f43f5e', 20); } }
+  }
+  function pulse() { if (has('blastOn') && has('blastPulse')) blastAt(actorPos(game.player), size(T.shockRadius), stat('blastDamage') * stat('blastPulse')); }
+  function onHurt() { pulse(); if (has('revenge')) { sfx('boom'); blastAt(actorPos(game.player), size(T.shockRadius), stat('revenge')); } }
+  const retaliate = e => { if (has('retaliate') && !(e.backCd > 0)) { e.backCd = T.hitCooldown; hit(e, stat('retaliate')); } };
+  // Send an enemy shot back where it came from
+  function deflect(b) { if (!has('deflect')) return false; const a = Math.atan2(-b.vy, -b.vx); game.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * T.shotSpeed, vy: Math.sin(a) * T.shotSpeed, life: 1, pierce: 0, hit: new Set(), dmg: 2 }); b.life = 0; sfx('hit'); return true; }
   function refund(s) { for (const k of ['dashCd', 'shootCd', 'swordCd', 'blastCd', 'mineT', 'lanceCd', 'shieldT']) game[k] -= s; }
   const later = (t, run) => game.queue.push({ t, run });
 
@@ -39,8 +61,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
       if (s.life <= 0) continue;
       for (const e of [...game.enemies]) {
         if (s.hit.has(e) || dist(actorPos(e), s) >= size(0.45) + 0.1 + girth(e)) continue;
-        s.hit.add(e); hit(e, stat('shootDamage'));
-        if (has('shotShock')) blastAt(s, size(1.4), stat('shotShock'));
+        s.hit.add(e); hit(e, s.dmg || stat('shootDamage'));
         if (s.pierce-- <= 0) { s.life = 0; break; }
       }
     }
@@ -50,7 +71,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   // --- Sword: a swipe. The blade sweeps an arc in front of you and cuts whatever it passes; walls stop it.
   function swing(pp) {
     game.swingDir = -(game.swingDir || 1); // left to right, then right to left
-    const half = Math.min(Math.PI, size(T.swordArc / 2 * Math.PI / 180));
+    const half = Math.min(Math.PI, size(stat('swordArc') / 2 * Math.PI / 180));
     for (let i = 0; i <= extra(); i++) game.swings.push({ from: -half * game.swingDir, to: half * game.swingDir, at: -half * game.swingDir, turn: i * Math.PI, face: facing(), t: 0, len: reach(stat('swordLen')), hit: new Set() }); // one more blade: behind you too
     game.swordCd = cd(stat('swordCd')); sfx('swipe'); shake(0.05);
   }
@@ -65,6 +86,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
         if (d > w.len + 0.35 + girth(e) || (d > 0.5 && (a < lo - slack || a > hi + slack)) || wallBetween(pp, ep)) continue;
         w.hit.add(e); hit(e, stat('swordDamage')); shake(0.08);
       }
+      for (const b of game.bolts) { const d = dist(b, pp), a = turn(Math.atan2(b.y - pp.y, b.x - pp.x) - w.face - w.turn); if (b.life > 0 && w.t < 1 && d < w.len + 0.3 && a > lo - 0.3 && a < hi + 0.3) deflect(b); }
     }
     game.swings = game.swings.filter(w => w.t < 1.35); // a moment after the swing for the trail to fade
   }
@@ -83,7 +105,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
         const ep = actorPos(e), dx = ep.x - pp.x, dy = ep.y - pp.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx);
         if (along < 0 || along > len + 0.3 + girth(e) || side > size(0.5) + girth(e)) continue;
         e.lanceCd = T.hitCooldown; hit(e, stat('lanceDamage') * game.curSpeed / T.playerSpeed); shake(0.05);
-        if (e.hp <= 0) { game.lanceCd = cd(stat('lanceCd')); sfx('retract'); return; }
+        if (e.hp <= 0 && ++game.lanceKills > stat('pierce')) { game.lanceKills = 0; game.lanceCd = cd(stat('lanceCd')); sfx('retract'); return; }
       }
     }
   }
@@ -108,6 +130,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
       m.age += dt;
       if (!game.enemies.some(e => dist(actorPos(e), m) < reach(0.8) + girth(e))) continue;
       game.mines.splice(game.mines.indexOf(m), 1); sfx('boom'); burst(m.x, m.y, '#ef4444', 14); blastAt(m, size(stat('mineRadius')), stat('mineDamage'));
+      for (let i = 0; i < stat('mineShots'); i++) fireShot(m.x, m.y, Math.PI / 4 + i * TAU / stat('mineShots'));
     }
   }
 
@@ -126,7 +149,8 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
     if (game.shields <= 0) return;
     const b = barrierAt(pp), e = game.enemies.find(q => dist(actorPos(q), b) < b.r + 0.35 + girth(q) && !(q.hitCd > 0));
     if (!e) return;
-    e.hitCd = T.hitCooldown; spendBarrier(); ring(b.x, b.y, b.r + 0.6); sfx('hit'); shake(0.08); game.invuln = Math.max(game.invuln, 0.3); hit(e, stat('barrierDamage'));
+    e.hitCd = T.hitCooldown; spendBarrier(); ring(b.x, b.y, b.r + 0.6); sfx('hit'); shake(0.08); game.invuln = Math.max(game.invuln, 0.3);
+    retaliate(e); if (hit(e, stat('barrierDamage')) && has('shieldRefund')) game.shieldT *= stat('shieldRefund');
   }
   // Called when something would cost a heart. Returns true if the barrier took it.
   function absorb() {
@@ -144,8 +168,8 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
       // bite the nearest enemy you can see from the player, otherwise fall in behind them
       let goal = null, best = reach(T.minionSight);
       if (m.cd <= 0) for (const e of game.enemies) { const ep = actorPos(e), d = dist(ep, pp); if (d < best) { best = d; goal = { ...ep, e }; } }
-      const a = game.time * 1.5 + i * TAU / want;
-      goal ||= { x: pp.x + Math.cos(a) * 0.95, y: pp.y + Math.sin(a) * 0.95 };
+      const a = game.time * 1.5 + i * TAU / want, away = has('minionFetch') ? 2.2 : 0.95;
+      goal ||= { x: pp.x + Math.cos(a) * away, y: pp.y + Math.sin(a) * away };
       const d = dist(goal, m), step = Math.min(d, T.minionSpeed * dt * Math.max(1, d / 3));
       if (d > 1e-3) {
         const dx = goal.x - m.x, dy = goal.y - m.y;
@@ -153,13 +177,14 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
         if (d > 0.2) m.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       }
       if (goal.e && dist(goal, m) < 0.45 + girth(goal.e)) { m.cd = cd(T.minionCd); hit(goal.e, stat('minionDamage')); }
+      if (has('minionFetch')) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) takePip(Math.round(m.x) + x, Math.round(m.y) + y);
     });
   }
 
   // --- Chain Ball: orbits, faster while you move
   function updateChain(dt, pp) {
     const n = has('chainOn') ? 1 + extra() : 0, len = reach(stat('chainLen'));
-    game.ballAng = (game.ballAng || 0) + stat('haste') * dt * (T.chainSpin + (game.curSpeed > 0 ? T.chainSpinMove * game.curSpeed / T.playerSpeed : 0));
+    game.ballAng = (game.ballAng || 0) + now.haste() * dt * (T.chainSpin + (game.curSpeed > 0 ? T.chainSpinMove * game.curSpeed / T.playerSpeed : 0));
     game.balls = Array.from({ length: n }, (_, i) => { const a = game.ballAng + i * TAU / n; return { x: pp.x + Math.cos(a) * len, y: pp.y + Math.sin(a) * len }; });
     if (n) for (const e of [...game.enemies]) {
       e.ballCd = Math.max(0, (e.ballCd || 0) - dt);
@@ -175,19 +200,21 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   }
 
   return {
-    hit, blastAt, absorb, refund, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
-    reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, lanceOut: 1, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
+    now, hit, blastAt, absorb, refund, onKill, onHurt, pulse, retaliate, deflect, later, fireShot, girth, cd, size, reach, extra, barrierMax, dropMine,
+    reset() { Object.assign(game, { shootCd: 0, swordCd: 0, dashCd: 0, blastCd: 0, lanceCd: 0, lanceOut: 1, lanceKills: 0, lifeKills: 0, mineT: 1, shieldT: 0, shields: barrierMax(), shots: [], mines: [], swings: [], minions: [], balls: [], queue: [] }); },
     update(dt, pp) {
       for (const k of ['shootCd', 'swordCd', 'dashCd', 'blastCd', 'lanceCd']) game[k] = Math.max(0, game[k] - dt);
       for (const q of game.queue) if ((q.t -= dt) <= 0) q.run();
       game.queue = game.queue.filter(q => q.t > 0);
-      if (has('blastOn') && game.blastCd <= 0 && (game.blastHeld || game.blastTap)) blast(pp);
+      for (const e of game.enemies) e.backCd = Math.max(0, (e.backCd || 0) - dt);
+      const auto = has('autofire'), close = r => auto && game.enemies.some(e => dist(actorPos(e), pp) < r + girth(e));
+      if (has('blastOn') && game.blastCd <= 0 && (game.blastHeld || game.blastTap || close(size(T.shockRadius) * 0.8))) blast(pp);
       updateBarrier(dt, pp); updateLance(dt, pp); updateMinions(dt, pp); updateChain(dt, pp);
       const fire = game.fireHeld || game.fireTap;
-      if (has('swordOn') && game.swordCd <= 0 && fire) swing(pp);
+      if (has('swordOn') && game.swordCd <= 0 && (fire || close(reach(stat('swordLen'))))) swing(pp);
       if (has('shootOn') && game.shootCd <= 0) {
         let best = null, bd = reach(T.autoRange);
-        if (has('autofire')) for (const e of game.enemies) { const d = dist(e, pp); if (d < bd) { bd = d; best = e; } }
+        if (auto) for (const e of game.enemies) { const d = dist(e, pp); if (d < bd) { bd = d; best = e; } }
         if (best) shoot(pp, Math.atan2(best.y - pp.y, best.x - pp.x)); else if (fire) shoot(pp, facing());
       }
       game.fireTap = game.blastTap = false;

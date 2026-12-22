@@ -68,13 +68,11 @@
   "autoRange": 8,
   "pierce": 0,
   "splitShots": 0,
-  "shotShock": 0,
   "autofire": 0,
   "mineOn": 0,
   "dashMines": 0,
   "dashShock": 0,
   "dashVolley": 0,
-  "dashReach": 0,
   "killRefund": 0,
   "pipRefund": 0,
   "enemySpeedMul": 0.6,
@@ -168,5 +166,13 @@
   "swingTime": 0.26,
   "mineCd": 4,
   "mineMoveMul": 2,
-  "lanceCd": 1.2
+  "lanceCd": 1.2,
+  "crit": 0,
+  "critMul": 3,
+  "hitShockChance": 0.25,
+  "hitShockRadius": 1.1,
+  "hitShockDamage": 1,
+  "slowMul": 0.5,
+  "killBoomRadius": 1.5,
+  "killBoomDamage": 1
 }
