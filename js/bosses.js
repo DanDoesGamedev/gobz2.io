@@ -5,12 +5,12 @@ import { actorPos } from './actors.js';
 export function createBosses({ game, tunables: T, addHazard, spawnMinion, hitBolt, sfx }) {
   const ATTACKS = {
     slam(e, pp) { // one circle on you, two near you
-      addHazard(pp.x, pp.y, T.slamRadius, T.slamFuse, e.row.color);
-      for (let i = 0; i < 2; i++) addHazard(pp.x + (Math.random() * 2 - 1) * T.slamSpread, pp.y + (Math.random() * 2 - 1) * T.slamSpread, T.slamRadius, T.slamFuse + 0.25 * (i + 1), e.row.color);
+      addHazard(pp.x, pp.y, T.slamRadius, T.slamFuse, e.row.color, e.row.name);
+      for (let i = 0; i < 2; i++) addHazard(pp.x + (Math.random() * 2 - 1) * T.slamSpread, pp.y + (Math.random() * 2 - 1) * T.slamSpread, T.slamRadius, T.slamFuse + 0.25 * (i + 1), e.row.color, e.row.name);
     },
     spray(e) { // bolts in eight directions
       const q = actorPos(e), turn = Math.random() * Math.PI / 4; sfx('spray');
-      for (let k = 0; k < 8; k++) { const a = turn + k * Math.PI / 4; game.bolts.push({ x: q.x, y: q.y, vx: Math.cos(a) * T.boltSpeed, vy: Math.sin(a) * T.boltSpeed, life: T.boltLife, color: e.row.color }); }
+      for (let k = 0; k < 8; k++) { const a = turn + k * Math.PI / 4; game.bolts.push({ x: q.x, y: q.y, vx: Math.cos(a) * T.boltSpeed, vy: Math.sin(a) * T.boltSpeed, life: T.boltLife, color: e.row.color, by: e.row.name }); }
     },
     summon(e) { for (const dir of ['left', 'right']) spawnMinion(e, dir); },
     charge(e) { e.windup = T.chargeWindup; sfx('warn'); },

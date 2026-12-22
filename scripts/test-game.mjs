@@ -132,6 +132,13 @@ test('Escape mode: the portal opens at the exit depth and wins the run', () => {
 test('Endless mode has no portal', () => {
   fresh(); game.depth = T.exitDepth; game.input.want = 'right'; run(1, () => { game.hp = 3; }); game.input.want = null; assert.equal(game.portal, null);
 });
+test('a Gecko can leave the start room', () => {
+  for (const seed of [1, 2, 3]) {
+    fresh(['gecko'], seed); const w = game.world, q = [[game.player.x, game.player.y]], seen = new Set([q[0].join()]);
+    while (q.length && seen.size < 400) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [x + dx, y + dy]; if (!w.isWall(...n) && !seen.has(n.join()) && game.touchesWall(...n)) { seen.add(n.join()); q.push(n); } } }
+    assert.ok(seen.size >= 400, `only ${seen.size} tiles reachable`);
+  }
+});
 
 let bad = 0;
 for (const [name, f] of tests) {

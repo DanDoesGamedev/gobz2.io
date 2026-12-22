@@ -76,7 +76,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
-  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, boss: null, bolts: [], portal: null, mode, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
+  Object.assign(game, { leapCd: 0, leapLeft: 0, jumpMax: tunables.jumpTime, minions: [], ball: null, boss: null, bolts: [], portal: null, won: false, mode, hazards: [], spawnT: tunables.spawnGrace, stillT: 0, camp: { x: 3, y: 3 } });
   game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
@@ -225,7 +225,7 @@ const bosses = createBosses({
   hitBolt: b => {
     const at = { x: b.x, y: b.y, dir: 'up', t: 0 };
     if (stat('guardOn') > 0 && inFront(at, stat('guardArc')) || stat('shellOn') > 0 && !inFront(at, tunables.shellArc)) { audio.sfx('hit'); return false; }
-    return hitPlayer();
+    return hitPlayer(b.by);
   },
 });
 function miniOf(row, e, dir) { // a small one-hit copy, from Splitters and bosses
@@ -234,6 +234,7 @@ function miniOf(row, e, dir) { // a small one-hit copy, from Splitters and bosse
   m.choose = enemyChooser(game.world, () => mindOf(m), playerInfo);
   game.enemies.push(m);
 }
+const nameOf = e => (e.body ? e.body.name + ' ' : '') + e.row.name;
 const girth = e => (e.boss ? 0.5 : 0); // bosses are easier to hit
 function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome, maybe with a body ability
   const pool = c.biome.enemies, row = enemyById[pool[Math.floor(rnd() * pool.length)]];
@@ -263,20 +264,20 @@ function damageEnemy(e, dmg) {
   if (e.hp <= 0) { const i = game.enemies.indexOf(e); if (i >= 0) killEnemy(i, actorPos(e)); }
 }
 // A circle that fills up, then blasts everything inside it (Balloon pops, boss slams).
-function addHazard(x, y, r, fuse, color) { game.hazards.push({ x, y, r, fuse, t: fuse, color }); }
+function addHazard(x, y, r, fuse, color, by) { game.hazards.push({ x, y, r, fuse, t: fuse, color, by }); }
 function updateHazards(dt, pp) {
   for (const h of game.hazards) {
     if ((h.t -= dt) > 0) continue;
     ring(h.x, h.y, h.r); burst(h.x, h.y, h.color, 24, true); audio.sfx('boom'); game.shake = Math.max(game.shake, 0.18);
     for (const e of [...game.enemies]) if (!e.boss && Math.hypot(e.x - h.x, e.y - h.y) <= h.r) damageEnemy(e, tunables.hazardDamage);
-    if (Math.hypot(pp.x - h.x, pp.y - h.y) <= h.r && hitPlayer()) { gameOver(); return; }
+    if (Math.hypot(pp.x - h.x, pp.y - h.y) <= h.r && hitPlayer(h.by)) { gameOver(); return; }
   }
   game.hazards = game.hazards.filter(h => h.t > 0);
 }
 // A hit that is not simple contact (blasts, tails, boss shots). Returns true if it was fatal.
-function hitPlayer() {
+function hitPlayer(by) {
   if (game.invuln > 0 || game.jumpT > 0 || game.power > 0 || absorbHit()) return false;
-  return hurtPlayer();
+  return hurtPlayer(by);
 }
 function ring(x, y, r) { game.rings.push({ x, y, r, life: 0.35 }); }
 
@@ -355,8 +356,8 @@ function startBlast(pp) { // Active ability: ring that damages nearby enemies
   game.blastCd = stat('blastCd'); ring(pp.x, pp.y, tunables.shockRadius); audio.sfx('hit'); game.shake = 0.15;
   for (const e of [...game.enemies]) if (Math.hypot(e.x - pp.x, e.y - pp.y) <= tunables.shockRadius) damageEnemy(e, stat('blastDamage'));
 }
-function hurtPlayer(n = 1) { // returns true if that was fatal
-  game.hp -= n; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); hud();
+function hurtPlayer(by, n = 1) { // returns true if that was fatal
+  game.hp -= n; game.lastHit = by; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); hud();
   return game.hp <= 0;
 }
 function absorbHit() { // Defensive ability: Shield eats one hit
@@ -414,7 +415,7 @@ function killEnemy(i, ep) {
   game.enemies.splice(i, 1);
   if (e.body?.id === 'splitter') for (const dir of ['left', 'right']) miniOf(enemyById.slime, e, dir);
   const pop = [e.body, game.mutator].find(q => q?.popRadius);
-  if (pop) addHazard(ep.x, ep.y, pop.popRadius, pop.popFuse, e.row.color);
+  if (pop) addHazard(ep.x, ep.y, pop.popRadius, pop.popFuse, e.row.color, 'a popped ' + e.row.name);
   burst(ep.x, ep.y, e.row.color, 34, true); ring(ep.x, ep.y, 1.1); game.shake = Math.max(game.shake, 0.08);
   const rf = stat('killRefund'); game.dashCd -= rf; game.shootCd -= rf; game.blastCd -= rf;
   if (e.boss) { // the main way to heal
@@ -474,19 +475,21 @@ function stat(name) {
   return v;
 }
 game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
-game.characters = charRows; game.setCharacter = id => { charId = id; };
+game.steer = d => steer(d); game.touchesWall = touchesWall; game.meta = meta; game.characters = charRows; game.setCharacter = id => { charId = id; };
 game.setMutator = id => setMutator(mutRows.find(m => m.id === id) || null); game.mutators = mutRows; game.mutPrefs = mutPrefs; game.rollMutator = rollMutator;
 game.setMode = setMode; game.wakeBoss = d => wakeBoss(d); game.bossRows = bossRows;
 game.setBody = (e, id) => giveBody(e, bodyById[id]); game.damage = damageEnemy;
 game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
 
+// Corners count, or a Gecko could never step in front of an open door.
+function touchesWall(x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (game.world.isWall(x + dx, y + dy)) return true; return false; }
 function snapToWall() { // Gecko: hop to the nearest tile that touches a wall
-  const w = game.world, p = game.player, touches = (x, y) => w.isWall(x + 1, y) || w.isWall(x - 1, y) || w.isWall(x, y + 1) || w.isWall(x, y - 1);
+  const w = game.world, p = game.player;
   const seen = new Set([p.x + ',' + p.y]), q = [[p.x, p.y]];
   while (q.length && seen.size < 600) {
     const [x, y] = q.shift();
-    if (touches(x, y)) { if (x !== p.x || y !== p.y || p.t) { burst(p.x, p.y, '#2dd4bf', 10); p.x = x; p.y = y; p.t = 0; burst(x, y, '#2dd4bf', 10); audio.sfx('dash'); } return; }
+    if (touchesWall(x, y)) { if (x !== p.x || y !== p.y || p.t) { burst(p.x, p.y, '#2dd4bf', 10); p.x = x; p.y = y; p.t = 0; burst(x, y, '#2dd4bf', 10); audio.sfx('dash'); } return; }
     for (const d of Object.values(DIRS)) { const nx = x + d[0], ny = y + d[1], k = nx + ',' + ny; if (!seen.has(k) && !w.isWall(nx, ny)) { seen.add(k); q.push([nx, ny]); } }
   }
 }
@@ -712,8 +715,7 @@ function update(dt) {
     can: (x, y, d) => {
       if (!canGo(world, x, y, d)) return false;
       if (stat('wallHug') <= 0) return true; // Gecko: once touching a wall, only step onto tiles that touch one
-      const touches = (tx, ty) => world.isWall(tx + 1, ty) || world.isWall(tx - 1, ty) || world.isWall(tx, ty + 1) || world.isWall(tx, ty - 1);
-      return !touches(x, y) || touches(x + DIRS8[d][0], y + DIRS8[d][1]);
+      return !touchesWall(x, y) || touchesWall(x + DIRS8[d][0], y + DIRS8[d][1]);
     },
     bouncing: () => game.bounceLeft > 0,
     bounce: a => { // Bouncy: run into a wall while holding a direction and rebound
@@ -748,7 +750,7 @@ function update(dt) {
     if (!last || Math.hypot(last.x - pp.x, last.y - pp.y) >= tunables.snakeSegGap) game.trail.unshift({ x: pp.x, y: pp.y });
     game.trail.length = Math.min(game.trail.length, Math.min(tunables.snakeMax, tunables.snakeBase + Math.floor(game.pips / tunables.snakePerPips)));
     if (game.invuln <= 0 && game.jumpT <= 0) for (let i = tunables.snakeSkip; i < game.trail.length; i++) {
-      if (Math.hypot(game.trail[i].x - pp.x, game.trail[i].y - pp.y) < 0.4) { if (!absorbHit() && hurtPlayer()) return gameOver(); break; }
+      if (Math.hypot(game.trail[i].x - pp.x, game.trail[i].y - pp.y) < 0.4) { if (!absorbHit() && hurtPlayer('your own tail')) return gameOver(); break; }
     }
   } else game.trail.length = 0;
   const mag = stat('magnet');
@@ -787,9 +789,7 @@ function update(dt) {
   updateSpawns(dt, pp);
   game.power = Math.max(0, game.power - dt);
   if (here?.type === 'spikes' && spikeState(here) === 'up' && game.jumpT <= 0 && game.invuln <= 0 && game.power <= 0) {
-    if (!absorbHit()) { game.hp--; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); }
-    hud();
-    if (game.hp <= 0) return gameOver();
+    if (!absorbHit() && hurtPlayer('spikes')) return gameOver();
   }
   for (let i = game.pickups.length - 1; i >= 0; i--) {
     const k = game.pickups[i];
@@ -820,17 +820,17 @@ function update(dt) {
       if (e.hitCd > 0) continue;
       e.hp -= stat('dashDamage'); e.hitCd = tunables.hitCooldown;
       burst(ep.x, ep.y, e.row.color, 6); audio.sfx('kill');
-      if (e.body?.thorns && game.invuln <= 0 && !absorbHit()) { game.hp -= e.body.thorns; game.invuln = stat('invuln'); game.shake = 0.25; audio.sfx('hit'); if (game.hp <= 0) { hud(); return gameOver(); } hud(); }
+      if (e.body?.thorns && game.invuln <= 0 && !absorbHit() && hurtPlayer(nameOf(e), e.body.thorns)) return gameOver();
       if (e.hp <= 0) killEnemy(i, ep);
     } else if (game.invuln <= 0) { // otherwise contact hurts and the enemy survives
       if (stat('spikyOn') > 0 && game.curSpeed >= (e.curSp || 0)) continue; // Spiky: only enemies faster than you hurt
       if (blockHit(e)) continue;
-      if (hurtPlayer()) return gameOver();
+      if (hurtPlayer(nameOf(e))) return gameOver();
     }
   }
   for (const q of game.parts) { const dr = Math.exp(-3 * dt); q.vx *= q.max ? dr : 1; q.vy *= q.max ? dr : 1; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
   game.parts = game.parts.filter(q => q.life > 0);
-  if (!game.dashing) for (const e of game.enemies) if (e.trail?.slice(1).some(q => Math.hypot(q.x - pp.x, q.y - pp.y) < 0.45)) { if (hitPlayer()) return gameOver(); break; }
+  if (!game.dashing) for (const e of game.enemies) if (e.trail?.slice(1).some(q => Math.hypot(q.x - pp.x, q.y - pp.y) < 0.45)) { if (hitPlayer(nameOf(e))) return gameOver(); break; }
   updateHazards(dt, pp);
   if (game.screen !== 'play') return;
   if (bosses.updateBolts(dt, pp)) return gameOver();
