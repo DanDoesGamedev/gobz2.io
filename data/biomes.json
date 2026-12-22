@@ -45,7 +45,8 @@
    },
    "wide": 0,
    "secret": 0.1
-  }
+  },
+  "boss": "kingslime"
  },
  {
   "id": "crypt",
@@ -94,7 +95,8 @@
    },
    "wide": 0,
    "secret": 0.22
-  }
+  },
+  "boss": "boneduke"
  },
  {
   "id": "magma",
@@ -146,7 +148,8 @@
    },
    "wide": 0.6,
    "secret": 0.08
-  }
+  },
+  "boss": "tyrant"
  },
  {
   "id": "frost",
@@ -199,6 +202,7 @@
    },
    "wide": 0.35,
    "secret": 0.12
-  }
+  },
+  "boss": "colossus"
  }
 ]

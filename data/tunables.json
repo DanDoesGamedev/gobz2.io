@@ -136,5 +136,19 @@
   "chainDamage": 1,
   "chainLen": 1.6,
   "chainSpin": 2.6,
-  "chainSpinMove": 4.2
+  "chainSpinMove": 4.2,
+  "bossHpPerLoop": 0.6,
+  "bossLeash": 45,
+  "bossHeal": 1,
+  "bossScore": 500,
+  "bossXp": 25,
+  "bossPowerDamage": 3,
+  "slamRadius": 1.5,
+  "slamFuse": 1.1,
+  "slamSpread": 3,
+  "boltSpeed": 4.5,
+  "boltLife": 2.6,
+  "chargeWindup": 0.7,
+  "chargeTime": 1.3,
+  "chargeMul": 2.4
 }

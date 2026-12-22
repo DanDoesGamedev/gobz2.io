@@ -23,7 +23,10 @@
     #fx[data-fx=stage] { background: linear-gradient(90deg, #7f1d1d 0 1.5%, #b91c1c 2.5%, #7f1d1d 4%, #0000 4.4% 95.6%, #7f1d1d 96%, #b91c1c 97.5%, #7f1d1d 98.5% 100%), radial-gradient(ellipse 60% 26% at 50% 100%, #fde68a44, #0000), radial-gradient(ellipse 18% 70% at 24% 0, #fef9c32e, #0000), radial-gradient(ellipse 18% 70% at 76% 0, #fef9c32e, #0000); }
     canvas[data-fx=fever] { filter: hue-rotate(70deg) saturate(1.5); }
     @media (prefers-reduced-motion: no-preference) { canvas[data-fx=fever] { animation: fever 9s linear infinite; } @keyframes fever { from { filter: hue-rotate(0) saturate(1.5); } to { filter: hue-rotate(360deg) saturate(1.5); } } }
-    #hud { position: fixed; top: 12px; left: calc(84px + env(safe-area-inset-left)); right: calc(116px + env(safe-area-inset-right)); min-height: 34px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font-size: .95rem; text-shadow: 0 1px 3px #000; }
+    /* HUD, boss bar and messages share one column, so none can cover another when the HUD wraps */
+    #topbar { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+    #hud { align-self: stretch; margin: 0 calc(116px + env(safe-area-inset-right)) 0 calc(84px + env(safe-area-inset-left)); min-height: 34px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font-size: .95rem; text-shadow: 0 1px 3px #000; }
+    body:not(.playing) #hud { visibility: hidden; }
     #btnMute { position: fixed; top: 12px; right: calc(12px + env(safe-area-inset-right)); z-index: 5; min-height: 0; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 22px; background: #070b18cc; }
     :root { --b: clamp(72px, 21vmin, 92px); }
     #pad { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 4; display: flex; gap: 14px; align-items: flex-end; }
@@ -67,6 +70,9 @@
     #perkPick { z-index: 8; }
     #xp { position: fixed; left: 0; right: 0; top: 0; height: 5px; background: #ffffff1a; }
     #xpFill { display: block; height: 100%; width: 0; background: #22d3ee; }
+    #bossBar { width: min(420px, 72vw); text-align: center; font-size: .9rem; text-shadow: 0 1px 3px #000; }
+    #bossBar[hidden], body:not(.playing) #bossBar { display: none; }
+    #bossBar span { display: block; height: 10px; margin-top: 3px; border: 1px solid #ef4444; border-radius: 3px; background: #070b18cc; } #bossFill { display: block; height: 100%; background: #ef4444; transition: width .15s; }
     #hp { color: #ef4444; letter-spacing: 2px; }
     #title, #over, #perkPick, #library, #mutPanel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
              background: #070b18d9; text-align: center; padding: 16px; }
@@ -95,7 +101,7 @@
     button.char:disabled { opacity: .6; cursor: default; }
     button.char canvas { flex: none; width: 44px; height: 44px; }
     button.char small { display: block; opacity: .8; color: #e6ecff; }
-    #toast { position: fixed; top: 76px; left: 50%; max-width: 90vw; text-align: center; transform: translateX(-50%); background: #070b18ee; border: 1px solid #22d3ee; color: #22d3ee; padding: 8px 14px; border-radius: 8px; z-index: 6; }
+    #toast { max-width: 86vw; box-sizing: border-box; text-align: center; background: #070b18ee; border: 1px solid #22d3ee; color: #22d3ee; padding: 8px 14px; border-radius: 8px; }
     #perkChoices { display: flex; flex-direction: column; gap: 10px; width: min(320px, 90vw); }
     button.perk { text-align: left; font-size: 1.05rem; padding: 10px 16px; }
     button.perk small { color: #e6ecff; opacity: .8; }
@@ -120,7 +126,11 @@
 <body>
   <canvas id="game"></canvas>
   <div id="fx" aria-hidden="true"></div>
+  <div id="topbar">
   <div id="hud"><span id="hp"></span><span>Lv <b id="level">1</b></span><span>Score <b id="score">0</b></span><span>Depth <b id="depth">0</b></span><span id="biome"></span><span id="perkIcons"></span></div>
+  <div id="bossBar" hidden><b id="bossName"></b><span><i id="bossFill"></i></span></div>
+  <div id="toast" role="status" hidden></div>
+  </div>
   <div id="dpad" aria-label="Move"><b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b></div>
   <div id="pad"><div id="hopInd" aria-label="Wall Hop cooldown" hidden>🧱</div><button id="btnLeap" class="wbtn" aria-label="Leap" hidden>⤴</button><button id="btnBlast" class="wbtn" aria-label="Blast" hidden>🌀</button><button id="btnDash" class="wbtn" aria-label="Dash" hidden>»</button><button id="btnShoot" class="wbtn" aria-label="Shoot" hidden>●</button></div>
   <button id="btnMute" aria-label="Mute sound">🔊</button>
@@ -145,7 +155,6 @@
     <button id="btnMutAll">Switch all off</button>
     <button id="btnMutClose">Done</button>
   </div>
-  <div id="toast" hidden></div>
   <div id="over" hidden>
     <h1>Game over</h1>
     <p>Score <b id="finalScore">0</b> · Best <b id="bestScore">0</b></p>
