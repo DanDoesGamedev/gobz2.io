@@ -13,3 +13,5 @@ export const canGo = (world, x, y, dir) => {
 // Unit vector the actor faces, and the nearest of the four sprite directions.
 export const faceVec = dir => { const [x, y] = DIRS8[dir], n = Math.hypot(x, y) || 1; return [x / n, y / n]; };
 export const cardinal = dir => (DIRS[dir] ? dir : PARTS[dir][1]);
+// Is there a clear line between two points?
+export const sees = (world, a, b) => { const n = Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) * 2); for (let i = 1; i < n; i++) if (world.isWall(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.y + (b.y - a.y) * i / n))) return false; return true; };

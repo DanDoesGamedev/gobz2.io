@@ -77,6 +77,7 @@ export const BEHAVIOURS = {
   wander: () => null,
   chase: (g, row, p) => (p.dist <= row.sight * (p.sightMul ?? 1) ? { x: p.x, y: p.y } : null),
   ambush: (g, row, p) => (p.dist <= row.sight * (p.sightMul ?? 1) ? { x: p.x + DIRS8[p.dir][0] * row.ahead, y: p.y + DIRS8[p.dir][1] * row.ahead } : null),
+  keep: (g, row, p) => (p.dist > row.sight * (p.sightMul ?? 1) ? null : p.dist < row.ahead ? 'flee' : { x: p.x, y: p.y }), // hangs about `ahead` tiles away
   lurk: (g, row, p) => (p.dist <= row.sight * (p.sightMul ?? 1) ? { x: p.x, y: p.y } : 'idle'),
 };
 

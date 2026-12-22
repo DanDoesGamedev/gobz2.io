@@ -67,6 +67,57 @@ const SPRITES = {
     ctx.beginPath(); ctx.moveTo(x - s * 0.6, y - s); ctx.lineTo(x - s * 0.35, y - s * 0.5); ctx.lineTo(x - s * 0.55, y - s * 0.2); ctx.moveTo(x + s * 0.5, y + s); ctx.lineTo(x + s * 0.3, y + s * 0.55); ctx.stroke();
     ctx.fillStyle = '#0c4a6e'; for (const sg of [-1, 1]) ctx.fillRect(x + sg * r * 0.3 + d[0] * r * 0.1 - r * 0.12, y - r * 0.2 + d[1] * r * 0.1, r * 0.24, r * 0.16);
   },
+  mite(ctx, x, y, r, d, t, c) { // beetle: legs and pincers
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, r * 0.18);
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) { const o = (k - 1) * r * 0.6, w = Math.sin(t * 22 + k * 2 + s) * r * 0.2; ctx.beginPath(); ctx.moveTo(x - d[0] * o, y - d[1] * o); ctx.lineTo(x - d[0] * (o + w) - d[1] * s * r * 1.35, y - d[1] * (o + w) + d[0] * s * r * 1.35); ctx.stroke(); }
+    ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, r * 1.05, r * 0.8, Math.atan2(d[1], d[0]), 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7f1d1d'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d[0] * r * 0.55 - d[1] * s * r * 0.3, y + d[1] * r * 0.55 + d[0] * s * r * 0.3, r * 0.17, 0, TAU); ctx.fill(); }
+  },
+  spitter(ctx, x, y, r, d, t, c, o) { // fat toad with a round open mouth
+    ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y + r * 0.1, r * 1.0, r * 0.88, 0, 0, TAU); ctx.fill();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * r * 0.55, y - r * 0.68, r * 0.32, 0, TAU); ctx.fill(); }
+    for (const s of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + s * r * 0.55, y - r * 0.7, r * 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(x + s * r * 0.55 + d[0] * r * 0.08, y - r * 0.7 + d[1] * r * 0.08, r * 0.1, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#713f12'; ctx.beginPath(); ctx.arc(x + d[0] * r * 0.35, y + r * 0.25 + d[1] * r * 0.2, r * (o.aim ? 0.42 : 0.2), 0, TAU); ctx.fill();
+    if (o.aim) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x + d[0] * r * 0.35, y + r * 0.25 + d[1] * r * 0.2, r * 0.24, 0, TAU); ctx.fill(); }
+  },
+  knight(ctx, x, y, r, d, t, c) { // helmet, slit, and a shield held out in front
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r * 0.88, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.moveTo(x - d[0] * r * 0.2 - r * 0.12, y - r * 0.75); ctx.quadraticCurveTo(x - d[0] * r * 0.9, y - r * 1.5, x - d[0] * r * 1.1 - r * 0.1, y - r * 0.6); ctx.lineTo(x + r * 0.12, y - r * 0.8); ctx.fill(); // plume
+    ctx.fillStyle = dark; ctx.fillRect(x - r * 0.5 + d[0] * r * 0.15, y - r * 0.28 + d[1] * r * 0.1, r, r * 0.2); ctx.fillRect(x - r * 0.07 + d[0] * r * 0.15, y - r * 0.28, r * 0.14, r * 0.75);
+    ctx.fillStyle = '#ef4444'; for (const s of [-1, 1]) ctx.fillRect(x + s * r * 0.26 + d[0] * r * 0.15 - r * 0.08, y - r * 0.25 + d[1] * r * 0.1, r * 0.16, r * 0.13);
+    const a = Math.atan2(d[1], d[0]); ctx.strokeStyle = '#60a5fa'; ctx.lineCap = 'round'; ctx.lineWidth = r * 0.32; ctx.beginPath(); ctx.arc(x, y, r * 1.2, a - 0.9, a + 0.9); ctx.stroke(); ctx.strokeStyle = '#eff6ff'; ctx.lineWidth = r * 0.08; ctx.stroke(); ctx.lineCap = 'butt';
+  },
+  mimic(ctx, x, y, r, d, t, c, o) { // a heart with teeth; the jaw opens once it wakes
+    const gape = o.idle ? 0 : 0.35 + 0.2 * Math.sin(t * 18), heart = (dy, top) => {
+      ctx.save(); ctx.beginPath(); ctx.rect(x - r * 2, top ? y - r * 2 : y, r * 4, r * 2); ctx.clip(); ctx.translate(0, dy); ctx.beginPath(); ctx.moveTo(x, y + r * 0.95);
+      ctx.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.9, y - r * 1.25, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.9, y - r * 1.25, x + r * 1.6, y - r * 0.1, x, y + r * 0.95); ctx.fill(); ctx.restore();
+    };
+    ctx.fillStyle = c; heart(0, false); heart(-gape * r, true);
+    ctx.fillStyle = '#fff'; const n = 6; for (let k = 0; k < n; k++) { const tx = x + (k - (n - 1) / 2) * r * 0.28, h = r * (o.idle ? 0.12 : 0.26); ctx.beginPath(); ctx.moveTo(tx - r * 0.12, y - gape * r); ctx.lineTo(tx, y - gape * r + h); ctx.lineTo(tx + r * 0.12, y - gape * r); ctx.fill(); }
+    if (!o.idle) eyes(ctx, x, y - r * 0.75, r, d, 0.35, 0.15, '#fef08a');
+  },
+  cinder(ctx, x, y, r, d, t, c) { // walking bomb with a burning fuse
+    ctx.fillStyle = '#431407'; ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.85, 0, TAU); ctx.fill();
+    ctx.fillStyle = c; ctx.globalAlpha *= 0.55 + 0.35 * Math.sin(t * 12); ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.6, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.quadraticCurveTo(x + r * 0.2, y - r * 1.2, x + r * 0.55, y - r * 1.1); ctx.stroke();
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x + r * 0.6, y - r * 1.1, r * (0.2 + 0.08 * Math.sin(t * 25)), 0, TAU); ctx.fill();
+    eyes(ctx, x, y, r, d, 0.3, 0.16, '#fff', '#7c2d12');
+  },
+  shaman(ctx, x, y, r, d, t, c) { // mask with a feather crown
+    for (let k = -2; k <= 2; k++) { ctx.fillStyle = k % 2 ? '#fde047' : '#4ade80'; const a = -Math.PI / 2 + k * 0.38 + Math.sin(t * 3 + k) * 0.05; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * r * 1.0, y + Math.sin(a) * r * 1.0, r * 0.4, r * 0.14, a, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - r * 0.75, y - r * 0.6); ctx.lineTo(x + r * 0.75, y - r * 0.6); ctx.quadraticCurveTo(x + r * 0.8, y + r * 0.6, x, y + r); ctx.quadraticCurveTo(x - r * 0.8, y + r * 0.6, x - r * 0.75, y - r * 0.6); ctx.fill();
+    ctx.fillStyle = '#fef9c3'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + s * r * 0.33 + d[0] * r * 0.06, y - r * 0.12 + d[1] * r * 0.06, r * 0.2, r * 0.12, s * 0.35, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.5, r * 0.1); ctx.beginPath(); ctx.moveTo(x - r * 0.3, y + r * 0.45); for (let k = 1; k <= 4; k++) ctx.lineTo(x - r * 0.3 + k * r * 0.15, y + r * (k % 2 ? 0.58 : 0.45)); ctx.stroke();
+  },
+  slider(ctx, x, y, r, d, t, c, o) { // ice shard that points where it is going
+    const j = o.aim ? Math.sin(t * 60) * r * 0.08 : 0, a = Math.atan2(d[1], d[0]);
+    ctx.save(); ctx.translate(x + j, y); ctx.rotate(a);
+    if (o.rushing) { ctx.fillStyle = '#e0f2fe66'; ctx.beginPath(); ctx.moveTo(-r * 0.4, -r * 0.7); ctx.lineTo(-r * 2.6, 0); ctx.lineTo(-r * 0.4, r * 0.7); ctx.fill(); }
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(r * 1.2, 0); ctx.lineTo(r * 0.1, -r * 0.8); ctx.lineTo(-r * 0.9, -r * 0.45); ctx.lineTo(-r * 0.65, 0); ctx.lineTo(-r * 0.9, r * 0.45); ctx.lineTo(r * 0.1, r * 0.8); ctx.fill();
+    ctx.fillStyle = '#0e749066'; ctx.beginPath(); ctx.moveTo(r * 1.2, 0); ctx.lineTo(r * 0.1, r * 0.8); ctx.lineTo(-r * 0.9, r * 0.45); ctx.lineTo(-r * 0.65, 0); ctx.fill();
+    ctx.fillStyle = o.aim || o.rushing ? '#ef4444' : dark; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(r * 0.35, s * r * 0.24, r * 0.13, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  },
 };
 
 export function drawEnemy(ctx, id, x, y, r, d, t, color, o = {}) {

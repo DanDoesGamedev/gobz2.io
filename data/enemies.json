@@ -75,5 +75,106 @@
     "ahead": 0,
     "hp": 4,
     "desc": "Slow, heavy hunter with a lot of health. Dash through it repeatedly or just walk away."
+  },
+  {
+    "id": "mite",
+    "name": "Mites",
+    "color": "#d9f99d",
+    "behaviour": "chase",
+    "speed": 7,
+    "sight": 6,
+    "ahead": 0,
+    "hp": 0.5,
+    "small": true,
+    "pack": 4,
+    "from": 1,
+    "desc": "Tiny, and never alone: they arrive four at a time and chase from 6 tiles. Anything that hits an area clears them."
+  },
+  {
+    "id": "spitter",
+    "name": "Spitter",
+    "color": "#facc15",
+    "behaviour": "keep",
+    "speed": 4.5,
+    "sight": 9,
+    "ahead": 5,
+    "hp": 1,
+    "shoot": {
+      "every": 3.2,
+      "range": 8,
+      "speed": 5
+    },
+    "from": 2,
+    "desc": "Keeps 5 tiles away. When it swells up it is about to spit at where you stand, so move. Walls stop the spit."
+  },
+  {
+    "id": "knight",
+    "name": "Bone Knight",
+    "color": "#cbd5e1",
+    "behaviour": "chase",
+    "speed": 5,
+    "sight": 8,
+    "ahead": 0,
+    "hp": 3,
+    "guard": 0.15,
+    "desc": "Its shield stops nearly everything from the front. Hit it from behind or the side, or daze it first."
+  },
+  {
+    "id": "mimic",
+    "name": "Mimic",
+    "color": "#f43f5e",
+    "behaviour": "lurk",
+    "speed": 9,
+    "sight": 2.6,
+    "ahead": 0,
+    "hp": 2,
+    "disguise": "heart",
+    "desc": "Looks like a heart until you get within 3 tiles. Real hearts shine brighter and float; a Mimic sits still and has teeth."
+  },
+  {
+    "id": "cinder",
+    "name": "Cinder",
+    "color": "#fdba74",
+    "behaviour": "chase",
+    "speed": 7.5,
+    "sight": 9,
+    "ahead": 0,
+    "hp": 1,
+    "bomb": {
+      "near": 1.5,
+      "radius": 1.8,
+      "fuse": 0.9
+    },
+    "desc": "Runs at you and blows up. Leave the red circle before it fills, or shoot it from far away."
+  },
+  {
+    "id": "shaman",
+    "name": "Shaman",
+    "color": "#c084fc",
+    "behaviour": "keep",
+    "speed": 5,
+    "sight": 10,
+    "ahead": 6,
+    "hp": 2,
+    "aura": {
+      "radius": 4,
+      "speed": 1.45
+    },
+    "desc": "Harmless alone, but enemies near it move 45% faster. Kill it first."
+  },
+  {
+    "id": "slider",
+    "name": "Slider",
+    "color": "#a5f3fc",
+    "behaviour": "wander",
+    "speed": 4.5,
+    "sight": 10,
+    "ahead": 0,
+    "hp": 2,
+    "rush": {
+      "mult": 3.6,
+      "wait": 0.6
+    },
+    "desc": "When you line up with it, it shivers and then shoots down the row until it hits a wall. Step out of its line."
   }
 ]

@@ -2,7 +2,7 @@
 // stat perk helps any build. Each weapon decides what a stat means for it (see specs/design.md, "Shared stats").
 //   power  damage      haste  cooldowns and swing speed      area  size, radius, arc      range  length, distance      count  one more
 import { actorPos } from './actors.js';
-import { faceVec } from './maze.js';
+import { faceVec, sees } from './maze.js';
 import { drawGoblin } from './sprites.js';
 
 const TAU = Math.PI * 2;
@@ -19,7 +19,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   const extra = () => Math.round(stat('count'));
   const girth = e => (e.boss ? 0.5 : 0); // bosses are easier to hit
   const facing = () => { const [x, y] = faceVec(game.player.dir); return Math.atan2(y, x); };
-  const wallBetween = (a, b) => { const n = Math.ceil(dist(a, b) * 2); for (let i = 1; i < n; i++) if (game.world.isWall(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.y + (b.y - a.y) * i / n))) return true; return false; };
+  const wallBetween = (a, b) => !sees(game.world, a, b);
   const shake = v => { game.shake = Math.max(game.shake, v); };
 
   // Every weapon hit goes through here. `quiet` hits (bursts) set nothing else off, so perks cannot feed themselves forever.
