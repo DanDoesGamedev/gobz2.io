@@ -631,6 +631,7 @@ addEventListener('keydown', e => {
   if (BLAST_KEYS.includes(e.code)) { game.blastHeld = game.blastTap = true; e.preventDefault(); }
   if (LEAP_KEYS.includes(e.code)) { game.leapHeld = game.leapTap = true; e.preventDefault(); }
   if (e.code === 'KeyT' || (e.code === 'Tab' && game.screen === 'play')) { toggleTree(); e.preventDefault(); }
+  if (game.screen === 'perk' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { $('perkChoices').children[e.code.at(-1) - 1]?.click(); e.preventDefault(); }
   if (e.code === 'Escape' && game.screen === 'tree') { toggleTree(); e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'Space') && game.screen === 'title') play();
 });
@@ -1169,7 +1170,7 @@ renderMeta();
 const touch = matchMedia('(pointer: coarse)').matches, kbd = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
 $('keys').innerHTML = (touch
   ? [['Move', 'Pad, or swipe'], ['Use a weapon', 'Its round button'], ['Pause', '☰'], ['All perks', '🌳']]
-  : [['Move', kbd('← ↑ ↓ →') + ' or ' + kbd('W A S D')], ['Shoot, Sword', kbd('Space') + ' or ' + kbd('J')], ['Dash', kbd('Shift') + ' or ' + kbd('K')], ['Blast', kbd('E') + ' or ' + kbd('L')], ['Leap', kbd('Q') + ' or ' + kbd('U')], ['Pause, your build', kbd('Esc')], ['All perks', kbd('T')]]).map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
+  : [['Move', kbd('← ↑ ↓ →') + ' or ' + kbd('W A S D')], ['Shoot, Sword', kbd('Space') + ' or ' + kbd('J')], ['Dash', kbd('Shift') + ' or ' + kbd('K')], ['Blast', kbd('E') + ' or ' + kbd('L')], ['Leap', kbd('Q') + ' or ' + kbd('U')], ['Pick a perk', kbd('1 2 3')], ['Pause, your build', kbd('Esc')], ['All perks', kbd('T')]]).map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('');
 
 window.DDGDMenu?.setup({
   playing: () => !['title', 'tree', 'over'].includes(game.screen) && $('library').hidden, // Esc closes the tree itself

@@ -1,9 +1,9 @@
 {
   "title": "Gobz 2",
   "tag": "Pac-Man roguelike · browser",
-  "detail": "Endless goblin maze: shoot and dash, synergy perks, dim biomes with light radius, library cards, unlockable goblins.",
+  "detail": "Eat, level up, build a monster: 10 weapons, 10 bodies and stacking perks in an endless goblin maze. 10-15 minute runs.",
   "status": "live",
-  "version": "1.7",
+  "version": "1.8",
   "order": 100,
   "shots": {
     "steps": [
@@ -17,7 +17,16 @@
         "down": "KeyD"
       },
       {
-        "wait": 1500
+        "wait": 900
+      },
+      {
+        "press": "Digit1"
+      },
+      {
+        "press": "Digit1"
+      },
+      {
+        "wait": 250
       }
     ],
     "count": 3,
@@ -30,13 +39,25 @@
         "down": "KeyW"
       },
       {
-        "wait": 400
+        "wait": 600
       },
       {
         "up": "KeyW"
       },
       {
         "down": "KeyD"
+      },
+      {
+        "wait": 400
+      },
+      {
+        "press": "Digit1"
+      },
+      {
+        "press": "Digit1"
+      },
+      {
+        "wait": 250
       }
     ],
     "clip": "canvas"
@@ -44,7 +65,7 @@
   "support": {
     "mobile": {
       "status": "yes",
-      "note": "Hold and drag to move, on-screen Shoot and Dash buttons. Tested in phone-size emulation."
+      "note": "On-screen pad to move, round buttons for weapons. Tested in phone-size emulation."
     },
     "browser": {
       "status": "yes",
