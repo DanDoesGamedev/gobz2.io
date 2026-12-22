@@ -7,13 +7,14 @@ import { createBosses } from './js/bosses.js';
 import { createWeapons } from './js/weapons.js';
 import { createEnemies } from './js/enemies.js';
 import { createPerkView } from './js/perkview.js';
+import { createTips } from './js/tips.js';
 import { makeActor, actorPos, advance, reverse, playerChooser, enemyChooser } from './js/actors.js';
 
 const load = f => fetch('data/' + f).then(r => r.json());
 const [tunables, rooms, biomes, perkRows, enemyRows, charRows, mutRows] = await Promise.all([load('tunables.json'), load('rooms.json'), load('biomes.json'), load('perks.json'), load('enemies.json'), load('characters.json'), load('mutators.json')]);
 const perkById = Object.fromEntries(perkRows.map(p => [p.id, p]));
 const bodyRows = await load('bodies.json');
-const bossRows = await load('bosses.json'), statRows = await load('stats.json');
+const bossRows = await load('bosses.json'), statRows = await load('stats.json'), tipRows = await load('tips.json');
 const bossById = Object.fromEntries(bossRows.map(b => [b.id, b]));
 const bodyById = Object.fromEntries(bodyRows.map(b => [b.id, b]));
 const enemyById = Object.fromEntries(enemyRows.map(e => [e.id, e]));
@@ -388,10 +389,11 @@ function gameOver(won = false) {
   audio.stopMusic(); audio.sfx(won ? 'win' : 'over');
   game.won = won; $('overTitle').textContent = won ? 'You escaped!' : 'Game over'; $('over').classList.toggle('won', won);
   if (game.score > game.best) { game.best = game.score; localStorage.setItem('gobz:best', game.best); }
-  $('finalScore').textContent = game.score;
-  $('bestScore').textContent = game.best;
-  $('runInfo').textContent = `Depth ${game.depth} · Level ${game.level} · ${game.kills} kills · seed ${game.seed}`;
-  $('over').hidden = false;
+  $('overBy').textContent = won ? '' : game.lastHit ? `Caught by: ${game.lastHit}` : '';
+  $('newBest').hidden = game.score < game.best || !game.score;
+  $('runInfo').innerHTML = [['Score', game.score], ['Best', game.best], ['Depth', game.depth], ['Level', game.level], ['Kills', game.kills], ['Time', `${Math.floor(game.time / 60)}:${String(Math.floor(game.time % 60)).padStart(2, '0')}`]].map(([k, v]) => `<div><dd>${v}</dd><dt>${k}</dt></div>`).join('');
+  $('overPerks').textContent = [...new Set(game.perks)].map(p => p.icon).join(' '); $('overSeed').textContent = `Cave ${game.seed}`;
+  $('over').hidden = false; setTimeout(() => game.screen === 'over' && $('btnAgain').focus(), 500); // Enter or Space starts again, but not by accident
 }
 
 function play() {
@@ -410,6 +412,7 @@ $('btnPlay').addEventListener('click', play);
 for (const m of ['endless', 'escape']) $('mode-' + m).addEventListener('click', () => setMode(m));
 showMode();
 $('btnAgain').addEventListener('click', play);
+$('btnHome').addEventListener('click', () => { $('over').hidden = true; $('title').hidden = false; game.screen = 'title'; });
 
 // A stat is its tunable with every active perk's add/mul applied (add first, then mul).
 function stat(name) {
@@ -1037,12 +1040,20 @@ showMute();
 const VOLS = [0, 0.3, 0.5, 0.7, 0.8, 1]; // each press goes one louder, then back to silent
 function stepVolume(kind) { const i = VOLS.findIndex(v => v >= audio.vol[kind] - 0.001); audio.setVolume(kind, VOLS[(i + 1) % VOLS.length]); audio.sfx('pick'); }
 
+const tips = createTips({ rows: tipRows, box: $('tipBar'), touch: matchMedia('(pointer: coarse)').matches, conditions: {
+  start: () => true, moved: () => game.tileCount > 2, unarmed: () => !rootsOf('weapon').length, armed: () => rootsOf('weapon').length > 0, level: () => game.level > 1, level5: () => game.level > 4,
+  button: () => stat('shootOn') > 0 || stat('swordOn') > 0, attacked: () => game.shootCd > 0 || game.swordCd > 0, dash: () => stat('dashOn') > 0, dashed: () => game.dashing,
+  auto: () => rootsOf('weapon').some(id => ['mines', 'barrier', 'lance', 'shield', 'minions', 'chain'].includes(id)), hurt: () => game.hp < stat('maxHp'), healed: () => game.hp >= stat('maxHp'), perks: () => game.perks.length > 2,
+} });
+game.tips = tips;
+
 // One list for both places: the title's Settings screen and the pause menu (which adds Fullscreen itself)
 const SETTINGS = [
   { label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() },
   ...[['music', 'Music'], ['sfx', 'Effects']].map(([kind, name]) => ({ label: () => `${name} volume: ${Math.round(audio.vol[kind] * 100)}%`, click: () => stepVolume(kind) })),
   { label: () => `Screen shake: ${prefs.shake ? 'on' : 'off'}`, click: () => { prefs.shake = !prefs.shake; savePrefs(); } },
   { label: () => `Cave light: ${['normal', 'bright', 'brightest'][prefs.bright]}`, click: () => { prefs.bright = (prefs.bright + 1) % 3; savePrefs(); } },
+  { label: () => `Tips: ${tips.on ? 'on' : 'off'}`, click: () => tips.set(!tips.on) },
 ];
 function openSettings() {
   const full = { label: () => `Fullscreen: ${document.fullscreenElement ? 'on' : 'off'}`, click: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) };
@@ -1058,7 +1069,7 @@ newRun(); // show the world behind the title
 resize();
 let last = performance.now();
 function frame(now) {
-  update(Math.min(0.05, (now - last) / 1000));
+  const dt = Math.min(0.05, (now - last) / 1000); update(dt); tips.update(dt, game.screen === 'play');
   last = now;
   draw();
   requestAnimationFrame(frame);
@@ -1100,7 +1111,7 @@ function openLibrary() {
   $('libCount').textContent = `${[...seen].filter(known).length}/${libTotal()}`;
   $('library').hidden = false;
 }
-for (const id of ['btnLib', 'btnLib2']) $(id).addEventListener('click', openLibrary);
+$('btnLib').addEventListener('click', openLibrary);
 $('btnLibClose').addEventListener('click', () => { $('library').hidden = true; });
 addEventListener('keydown', e => { if (e.code === 'Escape') $('library').hidden = $('mutPanel').hidden = $('settings').hidden = true; });
 
