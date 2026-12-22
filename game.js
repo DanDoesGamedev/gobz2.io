@@ -214,10 +214,10 @@ function wakeBoss(depth) {
   Object.assign(e, { boss: b, row: { id: b.sprite, name: b.name, color: b.color, behaviour: 'chase', sight: 999, hp }, hp, home: spot.c.floor, hitCd: 0, chunk: 'boss', speed: b.speed, atk: 2, turn: 0 });
   e.choose = enemyChooser(game.world, () => e.row, playerInfo);
   game.enemies.push(e); game.boss = e;
-  discover('boss:' + b.id, b.name); toast(`${b.name} is awake! Beat it to heal fully, or run.`); audio.sfx('boss'); audio.setIntensity(3); burst(e.x, e.y, b.color, 40, true);
+  discover('boss:' + b.id, b.name); toast(`${b.name} is awake! Beat it to heal fully, or run.`); audio.sfx('boss'); audio.setIntensity(3); audio.boss = true; burst(e.x, e.y, b.color, 40, true);
 }
 function dropBoss(text) { // it died or lost you
-  game.boss = null; audio.setIntensity(game.depth); toast(text); hudKey = '';
+  game.boss = null; audio.boss = false; audio.setIntensity(game.depth); toast(text); hudKey = '';
 }
 const bosses = createBosses({
   game, tunables, addHazard, sfx: n => audio.sfx(n),
@@ -451,7 +451,7 @@ function gameOver(won = false) {
 function play() {
   audio.init();
   newRun();
-  audio.setIntensity(0);
+  audio.setIntensity(0); audio.boss = false;
   biomeMusic(game.world.biomeAtTile(3, 3)); showMutatorLook();
   game.screen = 'play';
   document.body.classList.add('playing');
@@ -1039,6 +1039,9 @@ const showMute = () => { mute.textContent = audio.muted ? '🔇' : '🔊'; mute.
 mute.addEventListener('click', () => { audio.setMuted(!audio.muted); audio.init(); showMute(); });
 showMute();
 
+const VOLS = [0, 0.3, 0.5, 0.7, 0.8, 1]; // each press goes one louder, then back to silent
+function stepVolume(kind) { const i = VOLS.findIndex(v => v >= audio.vol[kind] - 0.001); audio.setVolume(kind, VOLS[(i + 1) % VOLS.length]); audio.sfx('pick'); }
+
 newRun(); // show the world behind the title
 resize();
 let last = performance.now();
@@ -1139,5 +1142,8 @@ renderMeta();
 
 window.DDGDMenu?.setup({
   playing: () => game.screen !== 'title' && $('library').hidden,
-  settings: [{ label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() }],
+  settings: [
+    { label: () => `Sound: ${audio.muted ? 'off' : 'on'}`, click: () => mute.click() },
+    ...[['music', 'Music'], ['sfx', 'Effects']].map(([kind, name]) => ({ label: () => `${name} volume: ${Math.round(audio.vol[kind] * 100)}%`, click: () => stepVolume(kind) })),
+  ],
 });
