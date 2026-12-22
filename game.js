@@ -144,23 +144,19 @@ function rollMutator() {
 function spawnEnemies(c) {
   if (!c.ring) return;
   const rnd = game.world.rng(c.cx, c.cy, 55);
-  const pool = c.biome.enemies;
   let n = 0;
   for (let i = 0; i < tunables.enemyMaxPerChunk; i++) if (rnd() < tunables.enemyBase + tunables.enemyPerRing * (c.ring - 1) - i * 0.25) n++;
-  for (let i = 0; i < n; i++) {
-    const t = c.floor[Math.floor(rnd() * c.floor.length)];
-    const row = enemyById[pool[Math.floor(rnd() * pool.length)]];
-    const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
-    e.row = row;
-    e.hp = row.hp;
-    e.home = c.floor;
-    if (rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) { e.body = bodyRows[Math.floor(rnd() * bodyRows.length)]; e.hp += e.body.hpAdd || 0; e.blinkT = e.body.blinkEvery || 0; }
-    e.hitCd = 0;
-    e.chunk = c.cx + ',' + c.cy;
-    e.speed = row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * c.ring) * (e.body?.speedMul || 1);
-    e.choose = enemyChooser(game.world, () => (game.mutator?.behaviour ? { ...row, behaviour: game.mutator.behaviour, sight: game.mutator.sight ?? row.sight } : row), playerInfo);
-    game.enemies.push(e);
-  }
+  for (let i = 0; i < n; i++) spawnOne(c.floor[Math.floor(rnd() * c.floor.length)], c, rnd);
+}
+function spawnOne(t, c, rnd = Math.random) { // one enemy from the chunk's biome, maybe with a body ability
+  const pool = c.biome.enemies, row = enemyById[pool[Math.floor(rnd() * pool.length)]];
+  const e = makeActor(t, ['up', 'down', 'left', 'right'][Math.floor(rnd() * 4)]);
+  Object.assign(e, { row, hp: row.hp, home: c.floor, hitCd: 0, chunk: c.cx + ',' + c.cy });
+  if (rnd() < Math.min(tunables.bodyMax, tunables.bodyPerRing * c.ring)) { e.body = bodyRows[Math.floor(rnd() * bodyRows.length)]; e.hp += e.body.hpAdd || 0; e.blinkT = e.body.blinkEvery || 0; }
+  e.speed = row.speed * Math.min(tunables.enemyRingSpeedMax, 1 + tunables.enemyRingSpeed * c.ring) * (e.body?.speedMul || 1);
+  e.choose = enemyChooser(game.world, () => (game.mutator?.behaviour ? { ...row, behaviour: game.mutator.behaviour, sight: game.mutator.sight ?? row.sight } : row), playerInfo);
+  game.enemies.push(e);
+  return e;
 }
 
 const PICK = { heart: { color: '#f43f5e', glyph: '♥' }, power: { color: '#facc15', glyph: '⚡' } };
@@ -353,7 +349,8 @@ function stat(name) {
   for (const p of list) v *= p.mods[name]?.mul ?? 1;
   return v;
 }
-game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); // for tests
+game.stat = stat; game.perkById = perkById; game.pickPerk = p => pickPerk(p); game.play = () => play(); game.update = dt => update(dt); game.tunables = tunables; // for tests
+game.spawnAt = t => spawnOne(t, game.world.chunkAt(t.x, t.y)); // for tests
 const xpNeeded = level => (tunables.xpBase + tunables.xpGrowth * (level - 1)) * (game.mutator?.xpNeedMul || 1);
 
 function snapToWall() { // Gecko: hop to the nearest tile that touches a wall
