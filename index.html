@@ -86,6 +86,11 @@
     .mutRow.off div { opacity: .45; } .mutRow.picked { border-color: #facc15; }
     button.mini { min-height: 44px; min-width: 52px; padding: 6px 8px; font-size: .9rem; border-width: 1px; }
     button.mini[aria-pressed=false] { color: #94a3b8; border-color: #94a3b888; } button.mini.pick { min-width: 68px; } button.mini.pick[aria-pressed=true] { color: #facc15; border-color: #facc15; }
+    #modes { display: flex; } #modes button { font-size: 1rem; padding: 8px 20px; min-height: 44px; border-width: 1px; color: #94a3b8; border-color: #94a3b888; }
+    #modes button:first-child { border-radius: 8px 0 0 8px; } #modes button:last-child { border-radius: 0 8px 8px 0; }
+    #modes button[aria-pressed=true] { color: #070b18; background: #facc15; border-color: #facc15; font-weight: 600; }
+    #modeText { font-size: .85rem; opacity: .8; max-width: 40ch; }
+    #over.won h1 { color: #4ade80; }
     #library h1 small { font-size: 1rem; color: #e6ecff; }
     #libList { width: min(900px, 96vw); text-align: left; }
     #libList h2 { margin: 18px 0 8px; font-size: 1.1rem; color: #22d3ee; }
@@ -156,7 +161,7 @@
     <button id="btnMutClose">Done</button>
   </div>
   <div id="over" hidden>
-    <h1>Game over</h1>
+    <h1 id="overTitle">Game over</h1>
     <p>Score <b id="finalScore">0</b> · Best <b id="bestScore">0</b></p>
     <p id="runInfo"></p>
     <button id="btnAgain">Play again</button>
@@ -167,6 +172,8 @@
     <p>Eat pips, level up, pick perks. You start with no weapon: run from enemies until a perk arms you.</p>
     <p>Move: arrows / WASD, or the on-screen pad on touch. Perk abilities: Shoot Space / J, Dash Shift / K, Blast E / L, Leap Q / U (buttons on touch). Tree: T.</p>
     <div id="chars"></div>
+    <div id="modes" role="group" aria-label="Mode"><button id="mode-endless">Endless</button><button id="mode-escape">Escape</button></div>
+    <p id="modeText"></p>
     <p id="metaLine" style="font-size:.85rem;opacity:.8;max-width:34ch"></p>
     <button id="btnPlay">Play</button>
     <button id="btnMut">Mutators</button>

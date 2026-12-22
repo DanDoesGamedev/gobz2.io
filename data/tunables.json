@@ -150,5 +150,9 @@
   "boltLife": 2.6,
   "chargeWindup": 0.7,
   "chargeTime": 1.3,
-  "chargeMul": 2.4
+  "chargeMul": 2.4,
+  "exitDepth": 12,
+  "exitMinDist": 14,
+  "exitMaxDist": 26,
+  "exitScore": 2000
 }

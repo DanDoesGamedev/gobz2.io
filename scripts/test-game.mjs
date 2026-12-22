@@ -122,6 +122,16 @@ test('every boss uses all its attacks', () => {
 test('you can outrun a boss', () => {
   fresh(); game.wakeBoss(3); game.boss.x = 99; game.boss.choose = () => null; run(0.1); assert.equal(game.boss, null);
 });
+test('Escape mode: the portal opens at the exit depth and wins the run', () => {
+  game.setMode('escape'); fresh(); run(0.5); assert.equal(game.portal, null);
+  game.depth = T.exitDepth; game.input.want = 'right'; run(1, () => { game.hp = 3; }); game.input.want = null;
+  assert.ok(game.portal); assert.ok(!game.world.isWall(game.portal.x, game.portal.y));
+  Object.assign(game.player, { x: game.portal.x, y: game.portal.y, t: 0 }); run(0.05);
+  assert.equal(game.screen, 'over'); assert.equal(game.won, true); game.setMode('endless');
+});
+test('Endless mode has no portal', () => {
+  fresh(); game.depth = T.exitDepth; game.input.want = 'right'; run(1, () => { game.hp = 3; }); game.input.want = null; assert.equal(game.portal, null);
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
