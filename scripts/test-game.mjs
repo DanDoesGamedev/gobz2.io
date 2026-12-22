@@ -142,6 +142,10 @@ test('Snake: heals over time, and an enemy on its tail hurts', () => {
   Object.assign(game.player, { x: 1, y: 3, t: 0, dir: 'right' }); game.trail = []; game.input.want = 'right'; run(0.45, () => { game.enemies = []; }); game.input.want = null;
   const hp = game.hp; foe(-2, 0, 9); run(0.05); assert.equal(game.hp, hp - 1);
 });
+test('Spiky: a hit breaks the spikes for 2s, and then contact hurts', () => {
+  fresh(['spiky']); const e = foe(0, 0, 99); run(0.05); assert.ok(e.hp < 99); assert.equal(game.hp, 3); assert.ok(game.spikeCd > 1.8);
+  run(0.6); assert.equal(game.hp, 2); game.enemies = []; run(2); assert.ok(game.spikeCd <= 0);
+});
 test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
   fresh(['shoot', 'twin', 'sword']); const ids = () => game.perks.map(p => p.id);
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);
