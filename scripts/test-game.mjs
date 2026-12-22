@@ -139,6 +139,19 @@ test('a Gecko can leave the start room', () => {
     assert.ok(seen.size >= 400, `only ${seen.size} tiles reachable`);
   }
 });
+test('two weapon slots: a third weapon swaps one out, its upgrades go offline', () => {
+  fresh(['shoot', 'rapid', 'sword']); const ids = () => game.perks.map(p => p.id);
+  game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);
+  assert.deepEqual(ids().filter(id => ['shoot', 'sword', 'mine'].includes(id)), ['sword', 'mine']); assert.ok(!game.act.some(p => p.id === 'rapid'));
+});
+test('Barrier kills what touches it, then recharges', () => {
+  fresh(['barrier']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, 3); assert.equal(game.shields, 0);
+  run(8.2, () => { game.enemies = []; }); assert.equal(game.shields, 1);
+});
+test('Mines and Blast hurt enemies near them', () => {
+  fresh(['mine']); foe(3, 0, 1); game.mines.push({ x: 6, y: 3 }); run(0.1); assert.equal(game.kills, 1);
+  fresh(['blast']); foe(2, 0, 1); game.blastTap = true; run(0.1); assert.equal(game.kills, 1);
+});
 
 let bad = 0;
 for (const [name, f] of tests) {
