@@ -90,7 +90,7 @@
   "id": "snake",
   "icon": "🐍",
   "name": "Snake",
-  "text": "5x hearts, but you trail a tail that hurts when touched",
+  "text": "5x hearts and 1 heart back every 10s, but your long tail is part of you: enemies that touch it hurt you, and so does running into it",
   "slot": "body",
   "mods": {
    "maxHp": {
@@ -98,6 +98,9 @@
    },
    "snakeOn": {
     "add": 1
+   },
+   "regen": {
+    "add": 0.1
    }
   }
  },

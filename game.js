@@ -711,7 +711,13 @@ function update(dt) {
     if (game.invuln <= 0 && game.jumpT <= 0) for (let i = tunables.snakeSkip; i < game.trail.length; i++) {
       if (Math.hypot(game.trail[i].x - pp.x, game.trail[i].y - pp.y) < 0.4) { if (!absorbHit() && hurtPlayer('your own tail')) return gameOver(); break; }
     }
+    // Enemies that touch the tail hurt you
+    if (game.invuln <= 0) for (const e of game.enemies) {
+      const q = actorPos(e); if (!game.trail.some((s, i) => i > 1 && Math.hypot(s.x - q.x, s.y - q.y) < 0.55)) continue;
+      weapons.retaliate(e); if (hitPlayer(nameOf(e))) return gameOver(); break;
+    }
   } else game.trail.length = 0;
+  if (stat('regen') > 0 && game.hp < stat('maxHp') && (game.regenT = (game.regenT || 0) + dt * stat('regen')) >= 1) { game.regenT = 0; game.hp++; burst(pp.x, pp.y, '#f43f5e', 8); }
   const mag = stat('magnet');
   if (mag > 0) {
     const r = Math.ceil(mag), tx = Math.round(pp.x), ty = Math.round(pp.y);
@@ -944,9 +950,13 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(cell * 1.08, 0); ctx.lineTo(cell * 0.84, -cell * 0.12); ctx.lineTo(cell * 0.84, cell * 0.12); ctx.fill(); ctx.restore();
   }
   ctx.globalAlpha = 1;
-  if (game.trail.length) { // Snake tail
-    const n = game.trail.length;
-    for (let i = n - 1; i >= 0; i--) { ctx.globalAlpha = 0.9 - 0.4 * (i / n); ctx.fillStyle = game.char?.color || tunables.player; ctx.beginPath(); ctx.arc(ox + (game.trail[i].x + 0.5) * cell, oy + (game.trail[i].y + 0.5) * cell, cell * (0.3 - 0.12 * (i / n)), 0, 7); ctx.fill(); }
+  if (game.trail.length) { // Snake tail: scaly body, thinner toward the end
+    const n = game.trail.length, skin = game.char?.color || tunables.player, at = i => [ox + (game.trail[i].x + 0.5) * cell, oy + (game.trail[i].y + 0.5) * cell], fat = i => cell * (0.36 - 0.24 * (i / n) ** 1.5);
+    const discs = (color, scale) => { ctx.fillStyle = color; for (let i = n - 1; i >= 0; i--) { ctx.beginPath(); ctx.arc(...at(i), fat(i) * scale, 0, 7); ctx.fill(); } };
+    ctx.globalAlpha = game.invuln > 0 && Math.floor(game.invuln * 12) % 2 ? 0.35 : 1;
+    discs('#0b1f0f', 1.18); discs(skin, 1);
+    ctx.fillStyle = '#0b1f0f66'; for (let i = 1; i < n; i += 2) { const [x, y] = at(i), q = at(i - 1), a = Math.atan2(q[1] - y, q[0] - x), r = fat(i); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6); ctx.lineTo(x - Math.sin(a) * r * 0.6, y + Math.cos(a) * r * 0.6); ctx.lineTo(x - Math.cos(a) * r * 0.6, y - Math.sin(a) * r * 0.6); ctx.lineTo(x + Math.sin(a) * r * 0.6, y - Math.cos(a) * r * 0.6); ctx.fill(); } // diamonds down the back
+    ctx.globalAlpha = 1;
   }
   weapons.draw(ctx, ox, oy, cell, pp, halo, t);
   if (game.jumpT > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(cx, cy + cell * 0.25, cell * 0.38, cell * 0.14, 0, 0, 7); ctx.fill(); }
