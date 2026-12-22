@@ -72,7 +72,7 @@ function newRun() {
   Object.assign(game, { char: ch, score: 0, depth: 0, dashing: false, dashT: 0, dashCd: 0, shootCd: 0, blastCd: 0, shieldT: 0, level: 1, xp: 0, pips: 0, rerolls: tunables.rerolls, perks: ch.start.map(id => perkById[id]), pending: 0, offer: [] });
   game.shield = stat('shieldOn') > 0; hudKey = ''; $('treeView').hidden = true;
   refreshActive(); Object.assign(game, { hp: stat('maxHp'), mutator: null, invuln: 0, pickups: [], power: 0, shots: [], mines: [], rings: [], enemies: [], parts: [], shake: 0, kills: 0 });
-  game.lit = {}; game.amb = [];
+  game.lit = {}; game.amb = []; game.secretsFound = new Set();
   game.world.onLoad = spawnEnemies;
   game.world.onUnload = c => { game.enemies = game.enemies.filter(e => e.chunk !== c.cx + ',' + c.cy); };
   game.player.pause = false;
@@ -596,6 +596,7 @@ function update(dt) {
     if (game.bounceLeft > 0) game.bounceLeft--;
     if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; game.pauseT = tunables.sprintStopTime; } // Sprinter stops every 4th tile
     if (game.dashing && stat('dashMines') > 0) game.mines.push({ x: p.x, y: p.y });
+    if (world.isSecret(p.x, p.y) && !game.secretsFound.has(p.x + ',' + p.y)) { game.secretsFound.add(p.x + ',' + p.y); toast('Secret passage!'); audio.sfx('pickup'); }
     if (world.takePip(p.x, p.y)) gainPip();
     const ring = world.ringAtTile(p.x, p.y);
     if (ring > game.depth) { game.depth = ring; audio.setIntensity(ring); game.score += tunables.depthBonus; if (ring % tunables.biomeSpan === 0) rollMutator(); }
@@ -747,7 +748,8 @@ function draw() {
   const y0 = Math.floor(-oy / cell), y1 = Math.ceil((canvas.height - oy) / cell);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const c = world.chunkAt(x, y), b = c.biome, px = ox + x * cell, py = oy + y * cell, lit = biomeLit(b);
-    if (world.isWall(x, y)) {
+    const hidden = c.secret.has(x + ',' + y) && Math.hypot(x - game.player.x, y - game.player.y) > tunables.secretReveal;
+    if (hidden || world.isWall(x, y)) {
       ctx.fillStyle = shade(b.wall, lit); ctx.fillRect(px, py, cell, cell);
       // only outline where the wall meets floor, so wall blocks read as one solid shape
       ctx.fillStyle = shade(b.edge, lit); ctx.globalAlpha = 0.7; const lw = Math.max(1, Math.round(cell / 14));
@@ -755,6 +757,9 @@ function draw() {
       if (!world.isWall(x, y + 1)) ctx.fillRect(px, py + cell - lw, cell, lw);
       if (!world.isWall(x - 1, y)) ctx.fillRect(px, py, lw, cell);
       if (!world.isWall(x + 1, y)) ctx.fillRect(px + cell - lw, py, lw, cell);
+      if (hidden) { // a crack gives the secret door away
+        ctx.strokeStyle = shade(b.edge, lit); ctx.beginPath(); ctx.moveTo(px + cell * 0.3, py + cell * 0.15); ctx.lineTo(px + cell * 0.55, py + cell * 0.4); ctx.lineTo(px + cell * 0.4, py + cell * 0.6); ctx.lineTo(px + cell * 0.7, py + cell * 0.88); ctx.lineWidth = Math.max(1, cell / 16); ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     } else {
       ctx.fillStyle = shade(b.floor, lit); ctx.fillRect(px, py, cell, cell);

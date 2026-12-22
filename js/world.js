@@ -38,6 +38,14 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
     return hash(seed, lo[0], lo[1], axis) / 4294967296 < tunables.loopChance;
   }
 
+  // The biome's layout rule decides how an edge looks. Both chunks beside an edge ask about the same `lo` chunk, so they agree.
+  const edgeRoll = (cx, cy, dir, salt) => {
+    const lo = dir === 'right' || dir === 'down' ? [cx, cy] : [cx + STEP[dir][0], cy + STEP[dir][1]];
+    return { roll: hash(seed, lo[0], lo[1], salt + (dir === 'left' || dir === 'right' ? 0 : 1)) / 4294967296, layout: biomeAt(lo[0], lo[1]).layout || {} };
+  };
+  const edgeWide = (cx, cy, dir) => { const e = edgeRoll(cx, cy, dir, 103); return e.roll < (e.layout.wide || 0); };
+  const edgeSecret = (cx, cy, dir) => { const e = edgeRoll(cx, cy, dir, 105); return !edgeOpen(cx, cy, dir) && e.roll < (e.layout.secret || 0); };
+
   const ring = (cx, cy) => Math.max(Math.abs(cx), Math.abs(cy));
   const biomeAt = (cx, cy) => biomes[Math.floor(ring(cx, cy) / tunables.biomeSpan) % biomes.length];
 
@@ -48,17 +56,22 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
     return g;
   }
 
-  function pickRoom(rnd, forceOpen) {
+  const weighted = (list, w, rnd) => {
+    let t = rnd() * list.reduce((s, x) => s + w(x), 0);
+    return list.find(x => (t -= w(x)) < 0) || list[0];
+  };
+  function pickRoom(rnd, forceOpen, layout) { // first a room group by the biome's weights, then a room in it
     if (forceOpen) return rooms.find(r => r.id === 'open');
-    const total = rooms.reduce((s, r) => s + r.weight, 0);
-    let t = rnd() * total;
-    return rooms.find(r => (t -= r.weight) < 0) || rooms[0];
+    const groups = Object.entries(layout?.rooms || { maze: 1 });
+    const group = weighted(groups, g => g[1], rnd)[0];
+    return weighted(rooms.filter(r => r.group === group), r => r.weight, rnd);
   }
 
   function build(cx, cy) {
     const rnd = mulberry(hash(seed, cx, cy, 1));
     const start = !cx && !cy;
-    const inner = transform(pickRoom(rnd, start).rows, rnd);
+    const biome = biomeAt(cx, cy);
+    const inner = transform(pickRoom(rnd, start, biome.layout).rows, rnd);
     const grid = [];
     for (let y = 0; y < CHUNK; y++) {
       grid[y] = [];
@@ -67,7 +80,17 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
         grid[y][x] = edge ? true : inner[y - 1][x - 1] === '#';
       }
     }
-    for (const dir of Object.keys(DOORS)) if (edgeOpen(cx, cy, dir)) grid[DOORS[dir][1]][DOORS[dir][0]] = false;
+    const secret = new Set(); // hidden doors: walkable, but drawn as cracked wall until you are close
+    for (const dir of Object.keys(DOORS)) {
+      const [dx, dy] = DOORS[dir];
+      if (edgeSecret(cx, cy, dir)) { grid[dy][dx] = false; secret.add((cx * CHUNK + dx) + ',' + (cy * CHUNK + dy)); }
+      if (!edgeOpen(cx, cy, dir)) continue;
+      grid[dy][dx] = false;
+      if (!edgeWide(cx, cy, dir)) continue;
+      // second lane beside the door, plus the tile it leads onto
+      if (dir === 'up' || dir === 'down') { grid[dy][dx + 1] = false; grid[dy ? CHUNK - 2 : 1][dx + 1] = false; }
+      else { grid[dy + 1][dx] = false; grid[dy + 1][dx ? CHUNK - 2 : 1] = false; }
+    }
     // gate tiles just inside each door must be open or the door leads nowhere
     for (const [x, y] of [[MID, 1], [MID, CHUNK - 2], [1, MID], [CHUNK - 2, MID]]) grid[y][x] = false;
     const pips = new Set(), floor = [];
@@ -76,10 +99,11 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
       const wx = cx * CHUNK + x, wy = cy * CHUNK + y, key = wx + ',' + wy;
       floor.push({ x: wx, y: wy });
       const isStart = start && x === MID && y === MID;
-      if (!isStart && !eaten.has(key) && rnd() < tunables.pipDensity) pips.add(key);
+      const hidden = secret.has(key);
+      if (!isStart && (rnd() < tunables.pipDensity || hidden) && !eaten.has(key)) pips.add(key); // secrets always pay out
     }
-    const biome = biomeAt(cx, cy), traps = new Map();
-    const reserved = new Set(['3,0', '3,6', '0,3', '6,3', '3,1', '3,5', '1,3', '5,3', '3,3']);
+    const traps = new Map();
+    const reserved = new Set(['3,0', '3,6', '0,3', '6,3', '3,1', '3,5', '1,3', '5,3', '3,3', '4,0', '4,6', '0,4', '6,4']);
     if (!start && biome.traps) {
       for (let i = 0; i < tunables.trapsPerChunk; i++) {
         if (rnd() >= Math.min(tunables.trapMax, tunables.trapBase + tunables.trapPerRing * ring(cx, cy)) - i * 0.2) continue;
@@ -88,7 +112,7 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
         traps.set(f.x + ',' + f.y, { type: biome.traps[Math.floor(rnd() * biome.traps.length)], phase: rnd() * tunables.spikeCycle });
       }
     }
-    return { cx, cy, grid, pips, floor, traps, biome, ring: ring(cx, cy) };
+    return { cx, cy, grid, pips, floor, traps, secret, biome, ring: ring(cx, cy) };
   }
 
   const world = {
@@ -106,6 +130,7 @@ export function createWorld({ rooms, biomes, tunables, seed }) {
       return c.grid[y - c.cy * CHUNK][x - c.cx * CHUNK];
     },
     trapAt: (x, y) => world.chunkAt(x, y).traps.get(x + ',' + y),
+    isSecret: (x, y) => world.chunkAt(x, y).secret.has(x + ',' + y),
     hasPip(x, y) { return world.chunkAt(x, y).pips.has(x + ',' + y); },
     takePip(x, y) {
       const key = x + ',' + y;

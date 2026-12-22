@@ -112,5 +112,6 @@
   "snakePerPips": 6,
   "snakeMax": 30,
   "snakeSkip": 4,
-  "shellArc": 60
+  "shellArc": 60,
+  "secretReveal": 2.2
 }
