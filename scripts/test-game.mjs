@@ -58,12 +58,12 @@ test('a Spectre comes straight through walls', () => {
 });
 test('a Balloon pops after a delay and hurts you if you stay', () => {
   fresh(); const e = foe(1, 0); game.setBody(e, 'balloon'); game.damage(e, 9);
-  assert.equal(game.hazards.length, 1); assert.equal(game.hp, 3);
-  run(0.8); assert.equal(game.hp, 2); assert.equal(game.hazards.length, 0);
+  assert.equal(game.hazards.length, 1); assert.equal(game.hp, T.maxHp);
+  run(0.8); assert.equal(game.hp, T.maxHp - 1); assert.equal(game.hazards.length, 0);
 });
 test('touching a Snake tail hurts', () => {
   fresh(); const e = foe(3, 0, 9); game.setBody(e, 'tail'); e.trail = [{ x: 6, y: 3 }, { x: 3, y: 3 }];
-  run(0.05); assert.equal(game.hp, 2);
+  run(0.05); assert.equal(game.hp, T.maxHp - 1);
 });
 test('Leap clears a wall and lands on floor', () => {
   fresh(['leap']); const p = game.player, w = game.world;
@@ -74,11 +74,11 @@ test('Leap clears a wall and lands on floor', () => {
 });
 test('Leap in the air ignores enemies', () => {
   fresh(['leap']); foe(1, 0, 9); foe(2, 0, 9); game.player.dir = 'right'; game.leapTap = true; run(0.3);
-  assert.equal(game.hp, 3);
+  assert.equal(game.hp, T.maxHp);
 });
 test('Minions follow and kill', () => {
-  fresh(['minions', 'onemore']); foe(3, 0, 2); run(3);
-  assert.equal(game.minions.length, 3); assert.equal(game.kills, 1);
+  fresh(['minions', 'swarm']); foe(3, 0, 2); run(5, () => { game.invuln = 1; });
+  assert.equal(game.minions.length, 4); assert.equal(game.kills, 1);
 });
 test('Chain Ball hits what it swings through', () => {
   fresh(['chain']); foe(2, 0, 2); run(5);
@@ -109,7 +109,7 @@ test('a boss wakes at the end of each biome and heals you when beaten', () => {
     fresh(); game.wakeBoss(2); assert.equal(game.boss, null);
     game.wakeBoss(T.biomeSpan * (i + 1)); assert.equal(game.boss.boss.id, row.id);
     game.hp = 1; const xp = game.rerolls; game.damage(game.boss, 999);
-    assert.equal(game.boss, null); assert.equal(game.hp, 3); assert.equal(game.rerolls, xp + 1);
+    assert.equal(game.boss, null); assert.equal(game.hp, T.maxHp); assert.equal(game.rerolls, xp + 1);
   });
 });
 test('every boss uses all its attacks', () => {
@@ -143,19 +143,19 @@ test('Snake: heals over time, and an enemy on its tail hurts', () => {
   const hp = game.hp; foe(-2, 0, 9); run(0.05); assert.equal(game.hp, hp - 1);
 });
 test('Spiky: a hit breaks the spikes for 2s, and then contact hurts', () => {
-  fresh(['spiky']); const e = foe(0, 0, 99); run(0.05); assert.ok(e.hp < 99); assert.equal(game.hp, 3); assert.ok(game.spikeCd > 1.8);
-  run(0.6); assert.equal(game.hp, 2); game.enemies = []; run(2); assert.ok(game.spikeCd <= 0);
+  fresh(['spiky']); const e = foe(0, 0, 99); run(0.05); assert.ok(e.hp < 99); assert.equal(game.hp, T.maxHp); assert.ok(game.spikeCd > 1.8);
+  run(0.6); assert.equal(game.hp, T.maxHp - 1); game.enemies = []; run(2); assert.ok(game.spikeCd <= 0);
 });
 // Puts one enemy of a given kind near the player, hunting as normal
 function meet(id, dx, dy, extra = {}) { const row = game.enemyById[id], e = foe(dx, dy, row.hp); Object.assign(e, { row, speed: row.speed, ...extra }); return e; }
 test('Spitter warns, then spits a bolt you can dodge', () => {
-  fresh(); const e = meet('spitter', 2, 0, { shotT: 0 }); run(0.1); assert.ok(e.aim > 0); assert.equal(game.bolts.length, 0); run(0.6); assert.ok(game.bolts.length === 1 || game.hp < 3);
+  fresh(); const e = meet('spitter', 2, 0, { shotT: 0 }); run(0.1); assert.ok(e.aim > 0); assert.equal(game.bolts.length, 0); run(0.6); assert.ok(game.bolts.length === 1 || game.hp < T.maxHp);
 });
 test('Bone Knight blocks the front, not the back', () => {
   fresh(); const e = meet('knight', 2, 0, { dir: 'left' }); game.damage(e, 1); assert.ok(e.hp > 2.8); e.dir = 'right'; game.damage(e, 1); assert.ok(e.hp < 1.9);
 });
 test('Cinder lights a circle instead of touching you; Slider rushes down its line; Shaman speeds others up', () => {
-  fresh(); const c = meet('cinder', 1, 0); run(0.05); assert.equal(game.hazards.length, 1); assert.ok(!game.enemies.includes(c)); assert.equal(game.hp, 3);
+  fresh(); const c = meet('cinder', 1, 0); run(0.05); assert.equal(game.hazards.length, 1); assert.ok(!game.enemies.includes(c)); assert.equal(game.hp, T.maxHp);
   fresh(); const s = meet('slider', 2, 0); run(0.1); assert.ok(s.aim > 0); game.invuln = 9; run(0.7); assert.ok(s.rushing > 0 || s.x < 4);
   fresh(); const a = meet('skull', 2, 0); run(0.02); const slow = a.curSp; meet('shaman', 2, 1); run(0.02); assert.ok(a.curSp > slow * 1.3);
 });
@@ -177,9 +177,11 @@ test('two weapon slots: a third weapon swaps one out, its upgrades go offline', 
   game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot);
   assert.deepEqual(ids().filter(id => ['shoot', 'sword', 'mine'].includes(id)), ['sword', 'mine']); assert.ok(!game.act.some(p => p.id === 'twin'));
 });
-test('Barrier kills what touches it, then recharges', () => {
-  fresh(['barrier']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, 3); assert.equal(game.shields, 0);
-  run(8.2, () => { game.enemies = []; }); assert.equal(game.shields, 1);
+test('Barrier is a dome you raise: safe inside, hurts and throws out what touches it, then recharges', () => {
+  fresh(['barrier']); run(0.1); assert.equal(game.domes.length, 0, 'it does nothing until you use it');
+  game.blastTap = true; const e = foe(1, 0, 9); run(1, () => { game.spawnT = 99; }); assert.equal(game.domes.length, 1); assert.ok(e.hp < 9); assert.equal(game.hp, T.maxHp);
+  run(3.2, () => { game.enemies = []; }); assert.equal(game.domes.length, 0); assert.ok(game.domeCd > 0);
+  run(5.5, () => { game.enemies = []; }); assert.equal(game.domeCd, 0);
 });
 test('Mines and Blast hurt enemies near them', () => {
   fresh(['mine']); foe(3, 0, 1); game.mines.push({ x: 6, y: 3, age: 0 }); run(0.1); assert.equal(game.kills, 1);
@@ -228,26 +230,119 @@ function damageOf(perks, seed = 3) {
   run(8, () => { game.invuln = 1; game.pending = 0; game.hp = 3; }); dealt = game.enemies.filter(e => e.hp > 1e5).reduce((n, e) => n + 1e6 - e.hp, 0);
   game.fireHeld = game.blastHeld = false; return dealt;
 }
-test('every shared stat helps the weapons it claims to help', () => {
-  const stats = { power: 'heavy', haste: 'quickhands', area: 'bigstuff', count: 'onemore' }, worse = [];
+test('every weapon does damage, and the big trade-offs reach every weapon', () => {
+  const off = [], same = ['shoot+longarm', 'barrier+longarm', 'minions+swarm']; // same damage in this test: they change where it lands, or how many bodies deal it
   for (const w of ['shoot', 'sword', 'blast', 'mine', 'barrier', 'chain', 'minions']) {
     const base = damageOf([w]); assert.ok(base > 0, w + ' does nothing');
-    for (const [s, p] of Object.entries(stats)) if (damageOf([w, p, p]) < base * (s === 'area' ? 0.95 : 1)) worse.push(`${w}+${s} ${damageOf([w, p, p]).toFixed(0)} vs ${base}`);
+    for (const p of ['swarm', 'bigone', 'longarm', 'closeup', 'glass']) if (Math.abs(damageOf([w, p]) / base - 1) < 0.02 && !same.includes(`${w}+${p}`)) off.push(`${w}+${p}`);
   }
-  assert.equal(worse.join(), '');
+  assert.equal(off.join(), '');
 });
-test('ranked perks stack, then stop being offered', () => {
-  fresh(['heavy', 'heavy', 'heavy', 'heavy']); assert.equal(game.stat('power'), 2);
-  for (let i = 0; i < 40; i++) { game.pending = 1; run(0.02); assert.ok(!game.offer.some(p => p.id === 'heavy')); game.pickPerk(game.perkById.lucky); game.perks.pop(); }
+test('opposites shut each other out, in the offer and in a pick', () => {
+  for (const p of Object.values(game.perkById)) for (const id of p.excludes || []) {
+    assert.ok(game.perkById[id], `${p.id} excludes unknown ${id}`); assert.ok(game.perkById[id].excludes?.includes(p.id), `${id} should name ${p.id} too`);
+  }
+  fresh(['shoot', 'swarm']); for (let i = 0; i < 60; i++) { game.pending = 1; run(0.02); assert.ok(!game.offer.some(p => p.id === 'bigone')); game.pending = 0; game.screen = 'play'; }
+});
+test('no passive is a plain bonus: each one names its price', () => {
+  for (const p of Object.values(game.perkById).filter(q => q.slot === 'passive' && q.offer !== false)) assert.ok(/but|,|slower|quarter|hurts you too|the harder/i.test(p.text), p.id);
+});
+test('boosts: one big plus and one clear minus, they stack twice, and never crowd an offer', () => {
+  const rows = Object.values(game.perkById).filter(p => p.slot === 'boost'); assert.ok(rows.length >= 8);
+  for (const p of rows) assert.match(p.text, /^\+[^,]+, −[^,]+$/, p.id);
+  fresh(['shoot', 'heavy', 'heavy']); assert.ok(Math.abs(game.stat('power') - 1.75 ** 2) < 1e-9); assert.ok(Math.abs(game.stat('haste') - 0.75 ** 2) < 1e-9);
+  let seen = 0; for (let i = 0; i < 80; i++) { game.pending = 1; run(0.02); const n = game.offer.filter(p => p.slot === 'boost').length; assert.ok(n <= 1); seen += n; assert.ok(!game.offer.some(p => p.id === 'heavy')); game.pending = 0; game.screen = 'play'; }
+  assert.ok(seen > 30 && seen < 75, `${seen} of 80`);
+  fresh(['lightfeet', 'lightfeet']); assert.equal(game.stat('maxHp'), T.maxHp - 2); assert.ok(game.hp <= T.maxHp - 2);
+});
+test('a pick can be skipped for a heart', () => {
+  fresh(); game.hp = 1; game.pending = 1; run(0.05); game.skipPerk(); assert.equal(game.hp, 2); assert.equal(game.screen, 'play');
+  game.hp = T.maxHp; const n = game.rerolls; game.pending = 1; run(0.05); game.skipPerk(); assert.equal(game.rerolls, n + 1);
+});
+test('Picky Eater offers five cards', () => { fresh(['picky']); game.pending = 1; run(0.05); assert.equal(game.offer.length, 5); });
+test('Shield: walking into you head on does not hurt, it gets thrown back; a wall hurts it', () => {
+  fresh(['guard']); game.player.dir = 'right'; const e = meet('skull', 3, 0, { hp: 99, choose: undefined }); e.choose = () => 'left'; e.dir = 'left';
+  let far = 0; run(3, () => { game.spawnT = 99; game.enemies = [e]; far = Math.max(far, e.x - game.player.x); }); assert.equal(game.hp, T.maxHp); assert.ok(far >= 3, `pushed to ${far}`);
+});
+test('Thick Hide ignores ground hearts; Second Skin takes one hit and grows back', () => {
+  fresh(['hide']); assert.equal(game.stat('maxHp'), T.maxHp + 3); game.hp = 2; game.pickups.push({ type: 'heart', x: game.player.x, y: game.player.y }); run(0.1); assert.equal(game.hp, 2);
+  fresh(['skin']); assert.equal(game.stat('maxHp'), T.maxHp / 2); foe(0, 0, 9); run(0.05); assert.equal(game.hp, T.maxHp / 2); assert.equal(game.skinUp, false);
+  run(8.5, () => { game.enemies = []; }); assert.equal(game.skinUp, true);
+});
+test('Long Arm cannot hurt what is next to you; In Your Face cannot reach far', () => {
+  fresh(['chain', 'longarm']); const e = foe(1, 0, 50); run(2, () => { game.invuln = 1; }); assert.equal(e.hp, 50);
+  const flies = perks => { fresh(perks); game.player.dir = 'right'; game.fireTap = true; run(0.02); return game.shots[0].life; }; assert.ok(flies(['shoot', 'closeup']) < flies(['shoot']) * 0.55);
+});
+test('Dig In recharges fast at a stand and slowly on the move', () => {
+  const left = want => { fresh(['shoot', 'planted']); run(1.2, () => { game.enemies = []; }); game.input.want = want; run(0.1); game.dashCd = 5; run(1, () => { game.enemies = []; game.invuln = 1; }); game.input.want = null; return game.dashCd; };
+  assert.ok(left(null) < 2.2); assert.ok(left('right') > 4.2);
+});
+test('Backstab: triple from behind, a quarter less from the front', () => {
+  fresh(['backstab']); const e = foe(2, 0, 99); e.dir = 'right'; game.weapons.hit(e, 1); assert.equal(e.hp, 96); assert.ok(e.slowT > 0); e.dir = 'left'; game.weapons.hit(e, 1); assert.equal(e.hp, 95.25);
+});
+test('Glass Cannon costs two hearts a hit; Never Stop runs on', () => {
+  fresh(['glass']); foe(0, 0, 9); run(0.05); assert.equal(game.hp, T.maxHp - 2);
+  fresh(['autorun']); game.input.want = 'right'; run(0.1); game.input.want = null; const x = game.player.x; run(0.8, () => { game.enemies = []; }); assert.ok(game.player.x > x + 1);
+});
+test('Octopus: Grapple drags an enemy in, Camouflage hides you beside a wall', () => {
+  fresh(['octopus', 'grapple']); const e = foe(3, 0, 9); run(1.6, () => { game.invuln = 1; game.enemies = [e]; }); assert.ok(e.x - game.player.x <= 2, `at ${e.x}`);
+  fresh(['octopus', 'camo']); run(1, () => { game.enemies = []; }); assert.equal(game.info().sightMul, 0);
+});
+test('Strategist: Bishop likes diagonals, Your Move slows enemies while you wait', () => {
+  fresh(['strategist', 'checkmate']); const e = foe(2, 0, 99); game.player.dir = 'ur'; game.weapons.hit(e, 1); assert.equal(e.hp, 97); game.player.dir = 'right'; game.weapons.hit(e, 1); assert.equal(e.hp, 96.5);
+  fresh(['strategist', 'zugzwang']); const s = meet('skull', 3, 0); run(0.05); const slow = s.curSp; fresh(['strategist']); const q = meet('skull', 3, 0); run(0.05); assert.ok(slow < q.curSp * 0.4);
+});
+test('Snake: Barbed Tail hurts them instead of you, Constrictor crushes a closed loop', () => {
+  fresh(['snake', 'barbtail']); const hp = game.hp, e = foe(-2, 0, 9); game.trail = [{ x: 2, y: 3 }, { x: 1.5, y: 3 }, { x: 1, y: 3 }]; Object.assign(e, { x: 1, y: 3 }); game.snakeGone = 9; run(0.05); assert.equal(game.hp, hp); assert.ok(e.hp < 9);
+  fresh(['snake', 'constrict']); const p = game.player, c = foe(0, 0, 5); Object.assign(c, { x: p.x + 2, y: p.y + 2 }); const loop = []; for (let i = 1; i <= 4; i++) loop.push([i, 0]); for (let i = 1; i <= 4; i++) loop.push([4, i]); for (let i = 3; i >= 0; i--) loop.push([i, 4]); for (let i = 3; i >= 0; i--) loop.push([0, i]);
+  game.trail = loop.map(([x, y]) => ({ x: p.x + x, y: p.y + y })); run(0.02); assert.ok(!game.enemies.includes(c)); assert.equal(game.hp, game.stat('maxHp'));
+});
+test('Spiky: Quills fly off when the spikes snap, Thorn Diet regrows them on a pip only', () => {
+  fresh(['spiky', 'quills']); foe(0, 0, 99); run(0.03); assert.equal(game.shots.length, 8);
+  fresh(['spiky', 'thorndiet']); foe(0, 0, 99); run(0.03); game.enemies = []; run(3, () => { game.enemies = []; }); assert.ok(game.spikeCd > 0);
+  game.input.want = 'right'; run(1, () => { game.enemies = []; }); game.input.want = null; assert.equal(game.spikeCd, 0);
+});
+test('Hermit: standing still is safe, but your weapons stop', () => {
+  fresh(['shell', 'chain', 'hermit']); run(0.5, () => { game.enemies = []; }); const e = foe(0, 0, 50); run(2); assert.equal(e.hp, 50); assert.equal(game.hp, game.stat('maxHp'));
+});
+test('fusions need both parts, and go offline without them', () => {
+  const pool = perks => { fresh(perks); const met = new Set(); for (let i = 0; i < 40; i++) { game.pending = 1; run(0.02); game.offer.forEach(p => met.add(p.id)); game.pending = 0; game.screen = 'play'; } return met; };
+  assert.ok(!pool(['sword']).has('beam')); assert.ok(pool(['sword', 'shoot']).has('beam'));
+  fresh(['sword', 'shoot', 'beam']); assert.ok(game.stat('beam') > 0); game.pending++; game.pickPerk(game.perkById.mine, game.perkById.shoot); assert.equal(game.stat('beam'), 0);
+});
+test('every fusion changes what happens', () => {
+  const quiet = () => { game.enemies = []; game.invuln = 1; };
+  fresh(['sword', 'shoot', 'beam']); game.fireTap = true; run(0.05); assert.equal(game.shots.length, 3);
+  fresh(['shoot', 'minions', 'squad']); run(0.3); game.fireTap = true; run(0.03); assert.equal(game.shots.length, 3);
+  fresh(['barrier', 'mine', 'keg']); game.blastTap = true; run(4.2, quiet); assert.ok(game.mines.length >= 3, `${game.mines.length} mines`);
+  fresh(['blast', 'mine', 'fireworks']); game.mines.push({ x: 8, y: 3, age: 0 }); const m = foe(5, 0, 9); m.x = 8; run(0.1); assert.equal(m.hp, 9); game.blastTap = true; run(0.3); assert.ok(m.hp < 9);
+  fresh(['leap', 'blast', 'meteor']); game.leapTap = true; let r = 0; run(1, () => { game.enemies = []; r = Math.max(r, game.blastCd); }); assert.ok(r > 0);
+  fresh(['dash', 'lance', 'joust']); const j = foe(1, 0, 99); run(0.5, () => { game.invuln = 1; }); assert.equal(j.hp, 99);
+  fresh(['sword', 'chain', 'flail']); const f = foe(-1, 0, 99); f.x = game.player.x; f.y = game.player.y - 1; run(1, () => { game.invuln = 1; }); assert.equal(f.hp, 99); game.fireHeld = true; run(4, () => { game.invuln = 1; }); game.fireHeld = false; assert.ok(f.hp < 99);
+  fresh(['guard', 'dash', 'ram2']); game.player.dir = 'right'; const b = foe(1, 0, 99); game.dashHeld = true; run(0.4); game.dashHeld = false; assert.ok(b.hp < 99);
+});
+test('Afterburner leaves fire that can burn you too', () => {
+  fresh(['dash', 'afterburn']); game.player.dir = 'right'; game.input.want = 'right'; game.dashHeld = true; run(0.3, () => { game.enemies = []; }); game.dashHeld = false; game.input.want = null; assert.ok(game.fires.length > 0);
+  const f = game.fires[0]; run(0.9, () => { game.enemies = []; }); Object.assign(game.player, { x: f.x, y: f.y, t: 0 }); game.invuln = 0; const hp = game.hp; run(0.05); assert.equal(game.hp, hp - 1);
+});
+test('Afterburner fire never burns you where you stand', () => {
+  for (const b of ['dash', 'leap']) { fresh([b, 'afterburn']); game.input.want = 'right'; game.dashTap = game.leapTap = true; run(0.5, () => { game.enemies = []; }); game.input.want = null; run(3, () => { game.enemies = []; game.spawnT = 99; }); assert.equal(game.hp, game.stat('maxHp'), b); }
+});
+test('your own perks never take your last heart', () => {
+  fresh(['chainreaction']); game.hp = 2; const boom = () => { const e = foe(1, 0, 1); game.damage(e, 9); game.invuln = 0; run(0.9, () => { game.enemies = []; }); };
+  boom(); assert.equal(game.hp, 1); game.invuln = 0; boom(); assert.equal(game.hp, 1); assert.equal(game.screen, 'play');
+});
+test('bosses get tougher with depth and time, like everything else', () => {
+  const hp = mins => { fresh(); game.time = mins * 60; game.wakeBoss(T.biomeSpan); return game.boss.hp; }; assert.ok(hp(10) > hp(2) * 1.3, `${hp(10)} vs ${hp(2)}`);
 });
 test('shared upgrades work with any one of their weapons', () => {
   fresh(['mine', 'concuss']); assert.ok(game.stat('slowHit') > 0);
   game.pending = 2; game.pickPerk(game.perkById.sword); game.pickPerk(game.perkById.shoot, game.perkById.mine); assert.ok(game.stat('slowHit') > 0, 'Sword keeps it going');
 });
 test('Chain Reaction, Bloodthirst and Payback do what they say', () => {
-  fresh(['chainreaction']); foe(3, 0, 1); foe(4, 0, 1); game.damage(game.enemies[0], 9); run(0.3, () => { game.invuln = 1; }); assert.equal(game.kills, 2);
-  fresh(['vampire']); game.hp = 1; for (let i = 0; i < 20; i++) game.damage(foe(5, 0, 1), 9); assert.equal(game.hp, 2);
-  fresh(['revenge']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, 2);
+  fresh(['chainreaction']); foe(3, 0, 1); foe(4, 0, 1); game.damage(game.enemies[0], 9); assert.equal(game.hazards.length, 1); run(0.9, () => { game.invuln = 1; }); assert.equal(game.kills, 2);
+  fresh(['vampire']); game.hp = 1; for (let i = 0; i < 10; i++) game.damage(foe(5, 0, 1), 9); assert.equal(game.hp, 2); run(T.hungerTime + 0.2, () => { game.enemies = []; }); assert.equal(game.hp, 1); run(T.hungerTime + 0.2, () => { game.enemies = []; }); assert.equal(game.hp, 1, 'never the last');
+  fresh(['revenge']); foe(0, 0, 3); run(0.1); assert.equal(game.kills, 1); assert.equal(game.hp, T.maxHp - 1);
 });
 
 let bad = 0;

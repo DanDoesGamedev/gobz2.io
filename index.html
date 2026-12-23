@@ -56,6 +56,7 @@
     .node { border: 1px solid #ffffff2b; border-radius: 6px; padding: 8px 10px; font-size: .95rem; background: #0b1122; }
     .node p { margin: 3px 0 0; max-width: none; font-size: .85rem; color: #c3cbe6; } .node .rank { float: right; }
     .node.owned, .node:has(.rank):not(.locked):is(.open) { border-color: #22d3ee66; } .node.owned { border-color: #facc15; background: #facc151f; }
+    .node.blocked { background: none; opacity: .5; }
     .node.locked { background: none; } .node.locked b, .node.locked p { opacity: .72; }
     .needs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: .75rem; color: #aab4d4; } .need { border: 1px solid #ffffff2b; border-radius: 4px; padding: 1px 6px; } .need.have { border-color: #4ade80; color: #4ade80; }
     /* Hex flower on pause. The flower and the menu each own a part of the screen, so nothing overlaps. */
@@ -66,7 +67,7 @@
     .hex::before { content: ''; position: absolute; inset: 2px; clip-path: inherit; background: color-mix(in srgb, var(--c) 22%, #070b18); } .hex span, .hex i { position: relative; } .hex.root::before { inset: 4px; }
     .hex i { position: absolute; right: 16%; bottom: 20%; font: 700 .45em system-ui, sans-serif; color: #facc15; }
     .hex:hover::before, .hex:focus-visible::before { background: color-mix(in srgb, var(--c) 55%, #070b18); } .hex:focus-visible { outline: none; }
-    .hex.body { --c: #4ade80; } .hex.weapon { --c: #fb923c; } .hex.move { --c: #c084fc; } .hex.passive { --c: #7dd3fc; } .hex.empty { --c: #64748b; } .hex.offline { --c: #ff3b30; opacity: .6; }
+    .hex.body { --c: #4ade80; } .hex.weapon { --c: #fb923c; } .hex.move { --c: #c084fc; } .hex.passive { --c: #7dd3fc; } .hex.fusion { --c: #facc15; } .hex.boost { --c: #38bdf8; } .hex.empty { --c: #64748b; } .hex.offline { --c: #ff3b30; opacity: .6; }
     #tip { position: fixed; z-index: 2147483003; width: max-content; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; border: 1px solid #22d3ee; border-radius: 8px; background: #0b1122; color: #e6ecff; font-size: .9rem; text-align: left; pointer-events: none; }
     #tip[hidden] { display: none; } #tip p { margin: 4px 0 0; max-width: none; } #tip .does { display: block; margin-top: 4px; color: #4ade80; } #tip .off { color: #ff8a80; }
     @media (max-width: 760px) and (orientation: portrait) {
@@ -77,7 +78,11 @@
     }
     @media (max-height: 520px) and (orientation: landscape) { body.paused #build { inset: 10px 270px 10px calc(10px + env(safe-area-inset-left)); gap: 4px; } body.paused #ddgd-menu { padding: 10px calc(10px + env(safe-area-inset-right)) 10px calc(100vw - 260px); } #build h2 { display: none; } }
     .slot { font-size: .68rem; letter-spacing: .12em; font-weight: 700; padding: 1px 6px; border-radius: 3px; border: 1px solid currentColor; vertical-align: middle; opacity: 1 !important; }
-    .slot.weapon { color: #fb923c; } .slot.body { color: #4ade80; } .slot.move { color: #c084fc; } .slot.passive { color: #94a3b8; }
+    .slot.weapon { color: #fb923c; } .slot.body { color: #4ade80; } .slot.move { color: #c084fc; } .slot.passive { color: #94a3b8; } .slot.fusion { color: #facc15; } .slot.boost { color: #7dd3fc; } .plusnum { color: #4ade80 !important; } .minusnum { color: #fda4af !important; }
+    .shuts { display: block; margin-top: 4px; font-size: .78rem; color: #fda4af !important; opacity: 1 !important; } .plus { margin: 0 4px; color: #facc15; } .row2 { display: flex; gap: 10px; justify-content: center; width: min(320px, 90vw); } .row2 button { flex: 1; padding: 10px 8px; font-size: 1rem; white-space: nowrap; }
+    #btnBlast.two { font-size: calc(var(--b) * .24); }
+    @media (max-width: 600px) { #perkChoices:has(:nth-child(4)) { gap: 7px; } #perkChoices:has(:nth-child(4)) button.perk { padding: 6px 12px; font-size: .95rem; } }
+    button.perk:has(.slot.fusion) { border-color: #facc15; background: #facc1512; }
     .up { color: #22d3ee; font-size: .8rem; }
     .rank, button.perk .rank { color: #facc15; letter-spacing: 2px; font-size: .7rem; opacity: 1 !important; }
     button.perk .does { display: block; margin-top: 4px; color: #4ade80; opacity: 1; }
@@ -186,7 +191,7 @@
     <h1>Level <span id="perkLevel">2</span></h1>
     <p id="perkHint">Pick a perk</p>
     <div id="perkChoices"></div>
-    <button id="btnReroll">Reroll</button>
+    <div class="row2"><button id="btnReroll">Reroll</button><button id="btnSkip">Skip</button></div>
   </div>
   <div id="library" hidden>
     <h1>Library <small id="libCount"></small></h1>

@@ -24,12 +24,13 @@ export function layoutFlower(items) {
 }
 
 // `api` is what the game lends: { game, perkRows, perkById, rankOf, perkState, needs, statLines, statChips, slotLabel }
-export function createPerkView({ game, perkRows, perkById, rankOf, perkState, needs, statLines, statChips, slotLabel, weaponSlots }) {
+export function createPerkView({ game, perkRows, perkById, rankOf, perkState, needs, perkText, statLines, shutsOut, statChips, slotLabel, weaponSlots }) {
   const tip = document.getElementById('tip');
   const iconRow = ids => ids.map(id => `<span class="need${rankOf(id) ? ' have' : ''}">${perkById[id].icon} ${perkById[id].name}</span>`).join('');
+  const needList = p => (p.fuse ? p.fuse.map(iconRow).join('<b class="plus">+</b>') : iconRow(needs(p)));
   function describe(p) {
     const rank = rankOf(p.id), st = perkState(p);
-    return `<b>${p.icon} ${p.name}</b> <small class="slot ${p.slot}">${slotLabel[p.slot]}</small>${p.ranks ? `<small class="rank"> ${rank} of ${p.ranks}</small>` : ''}<p>${p.text}</p>${statLines(p)}${p.requires ? `<div class="needs">Works with ${iconRow(needs(p))}</div>` : ''}${st === 'offline' ? '<p class="off">Offline: you swapped out what it works with.</p>' : ''}`;
+    return `<b>${p.icon} ${p.name}</b> <small class="slot ${p.slot}">${slotLabel[p.slot]}</small>${p.ranks ? `<small class="rank"> ${rank} of ${p.ranks}</small>` : ''}<p>${perkText(p)}</p>${statLines(p)}${p.requires ? `<div class="needs">${p.fuse ? 'Fuses' : 'Works with'} ${needList(p)}</div>` : ''}${shutsOut(p)}${st === 'offline' ? '<p class="off">Offline: you swapped out what it works with.</p>' : ''}`;
   }
   function showTip(el, html) { // beside the element, always inside the window
     tip.innerHTML = html; tip.hidden = false;
@@ -48,8 +49,8 @@ export function createPerkView({ game, perkRows, perkById, rankOf, perkState, ne
     const roots = s => game.perks.filter(p => p.slot === s && !p.requires), items = [];
     items.push({ root: true, perk: roots('body')[0], empty: 'Body slot: empty' });
     for (let i = 0; i < weaponSlots; i++) items.push({ root: true, perk: roots('weapon')[i], empty: 'Weapon slot: empty' });
-    const order = { weapon: 0, move: 1, body: 2, passive: 3 };
-    for (const p of [...new Set(game.perks)].filter(p => p.requires || p.slot === 'passive').sort((a, b) => order[a.slot] - order[b.slot])) items.push({ perk: p, parents: needs(p) });
+    const order = { weapon: 0, move: 1, body: 2, fusion: 3, boost: 4, passive: 5 };
+    for (const p of [...new Set(game.perks)].filter(p => p.requires || p.slot === 'passive' || p.slot === 'boost').sort((a, b) => order[a.slot] - order[b.slot])) items.push({ perk: p, parents: needs(p) });
     const cells = layoutFlower(items).map(c => ({ ...c, x: SQ3 * (c.q + c.r / 2), y: 1.5 * c.r }));
     const x0 = Math.min(...cells.map(c => c.x)) - SQ3 / 2, x1 = Math.max(...cells.map(c => c.x)) + SQ3 / 2, y0 = Math.min(...cells.map(c => c.y)) - 1, y1 = Math.max(...cells.map(c => c.y)) + 1;
     const W = box.clientWidth, H = box.clientHeight, size = Math.max(14, Math.min(46, W / (x1 - x0), H / (y1 - y0)));
@@ -68,15 +69,17 @@ export function createPerkView({ game, perkRows, perkById, rankOf, perkState, ne
     const node = p => {
       const st = perkState(p), rank = rankOf(p.id), d = document.createElement('div');
       d.className = `node ${st}`; d.tabIndex = 0;
-      d.innerHTML = `<b>${p.icon} ${p.name}</b>${p.ranks ? `<small class="rank">${'●'.repeat(rank)}${'○'.repeat(p.ranks - rank)}</small>` : ''}<p>${p.text}</p>${p.requires ? `<div class="needs">${iconRow(needs(p))}</div>` : ''}`;
+      d.innerHTML = `<b>${p.icon} ${p.name}</b>${p.ranks ? `<small class="rank">${'●'.repeat(rank)}${'○'.repeat(p.ranks - rank)}</small>` : ''}<p>${perkText(p)}</p>${p.requires ? `<div class="needs">${needList(p)}</div>` : ''}${shutsOut(p)}`;
       return d;
     };
     const part = (title, note, rows) => { const s = document.createElement('section'), h = document.createElement('h3'); h.innerHTML = `${title} <small>${note}</small>`; const g = document.createElement('div'); g.className = 'nodes'; g.append(...rows.map(node)); s.append(h, g); return s; };
     const of = (slot, up) => perkRows.filter(p => p.slot === slot && !!p.requires === up && p.offer !== false);
     box.replaceChildren(
       part('Weapons', `hold ${weaponSlots}`, of('weapon', false)), part('Bodies', 'hold 1', of('body', false)),
-      part('Weapon upgrades', 'each works with any weapon it names', of('weapon', true)), part('Movement upgrades', 'each works with any ability it names', [...of('move', true), ...of('body', true)]),
-      part('Passives', 'hold as many as you like', perkRows.filter(p => p.slot === 'passive' && p.offer !== false)));
+      part('Fusions', 'own one from each side and it can turn up', perkRows.filter(p => p.fuse)),
+      part('Weapon upgrades', 'each works with any weapon it names', of('weapon', true)), part('Body upgrades', 'each belongs to one body', of('body', true)), part('Movement upgrades', 'each works with any ability it names', of('move', true)),
+      part('Boosts', 'a big plus and a clear minus; take each up to twice', perkRows.filter(p => p.slot === 'boost')),
+      part('Passives', 'hold as many as you like, but opposites shut each other out', perkRows.filter(p => p.slot === 'passive' && p.offer !== false)));
   }
   return { flower, tree, hideTip, stats: box => { box.innerHTML = statChips(); } };
 }
