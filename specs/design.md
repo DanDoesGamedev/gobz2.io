@@ -44,7 +44,9 @@ Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 per
 - **Movement abilities** (Dash, Leap, Hopper's hop, Wall Phase, Bounce) share one set of upgrades.
 
 ### Perk rules
-- **Boosts** (`slot: boost`): one line each, one big plus and one clear minus to a parallel stat (+75% damage, −25% recharge speed). Each can be taken twice. An offer has at most one unless nothing else is left (`boostChance`), so there is often a simple card to weigh against the twists.
+- **Boosts** (`slot: boost`): one line each, one big plus and one clear minus to a parallel stat (+75% damage, −25% recharge speed). Each can be taken twice. **Boosts come in pairs and the other one locks** (Heavy / Quick Hands, Big Stuff / Far Reach, Sharp Eye / One More, Light Feet / Tough). An offer has at most one unless nothing else is left (`boostChance`), so there is often a simple card to weigh against the twists.
+- **Branches** (`slot: branch`): each boost opens two that change how you play, and taking one locks the other. They are always offered together (`forkChance`).
+- **Telegraphing**: a card says what it locks (🔒) and what it opens ("Then pick one"); the tree shows each pair face to face and says which pick locked a perk.
 - **No small bumps.** If a boost cannot be felt on the next enemy it is too small.
 - **Every passive has an upside and a price**, and the price changes what you do (where you stand, when you move, what you fight), not just a number. Quick Learner is Sammy's own and the one exception.
 - **Opposites** (`excludes`, named on both rows): Thick Hide / Second Skin, Swarm / One Big Thing, Long Arm / In Your Face, Full Tilt / Dig In, Dig In / Never Stop, Kill Rush / Pip Charge, Magnet / Backstab, Quick Feet / Long Haul, Spread / Boom Shot.

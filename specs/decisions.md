@@ -90,3 +90,4 @@ Newest at the bottom. Never edit an old entry; add a new one that supersedes it.
 | 2026-12-23 | Backstab: a quarter less from the front (was half), and hits from behind daze | Enemies that chase you always face you, so it did nothing | Dropping it |
 | 2026-12-23 | 4 starting hearts stay, and your own fire and explosions still cannot take your last heart | Your answers |  |
 | 2026-12-23 | Version 2.0 | You said yes; every build plays differently | 1.10 |
+| 2026-12-23 | Boosts are forks: four pairs that lock each other, and two branches under each (16 in all) that lock each other too. Both branches are offered together, and cards and tree say what a perk locks and opens. Branches carry no extra minus: the price is the branch you give up | Your note: starting down Heavy Hands should rule out Quick Hands, shown clearly, with two exclusive subperks each | Branches as separate random offers |
