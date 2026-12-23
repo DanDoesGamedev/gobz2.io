@@ -215,5 +215,6 @@
   "chargeReset": 3,
   "skipHeal": 1,
   "fusionChance": 0.6,
+  "boostChance": 0.65,
   "projectTiles": 2
 }

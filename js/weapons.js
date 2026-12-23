@@ -31,7 +31,7 @@ export function createWeapons({ game, stat, tunables: T, damageEnemy, ring, burs
   const tooClose = at => has('blind') && dist(at, actorPos(game.player)) < stat('blind');
   function angleMul(e, at) { // where you stand and how you face, for perks that care
     let k = 1; const p = actorPos(game.player);
-    if (has('backstab')) { const [fx, fy] = faceVec(e.dir), n = dist(at, p) || 1, f = (fx * (p.x - at.x) + fy * (p.y - at.y)) / n; k *= f < -0.3 ? 3 : f > 0.5 ? 0.5 : 1; }
+    if (has('backstab')) { const [fx, fy] = faceVec(e.dir), n = dist(at, p) || 1, f = (fx * (p.x - at.x) + fy * (p.y - at.y)) / n; k *= f < -0.3 ? 3 : f > 0.5 ? 0.75 : 1; if (f < -0.3) e.slowT = Math.max(e.slowT || 0, 1.5); }
     if (has('bishop')) k *= DIRS[game.player.dir] ? 0.5 : 2;
     return k;
   }

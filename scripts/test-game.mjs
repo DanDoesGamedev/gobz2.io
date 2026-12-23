@@ -247,6 +247,14 @@ test('opposites shut each other out, in the offer and in a pick', () => {
 test('no passive is a plain bonus: each one names its price', () => {
   for (const p of Object.values(game.perkById).filter(q => q.slot === 'passive' && q.offer !== false)) assert.ok(/but|,|slower|quarter|hurts you too|the harder/i.test(p.text), p.id);
 });
+test('boosts: one big plus and one clear minus, they stack twice, and never crowd an offer', () => {
+  const rows = Object.values(game.perkById).filter(p => p.slot === 'boost'); assert.ok(rows.length >= 8);
+  for (const p of rows) assert.match(p.text, /^\+[^,]+, −[^,]+$/, p.id);
+  fresh(['shoot', 'heavy', 'heavy']); assert.ok(Math.abs(game.stat('power') - 1.75 ** 2) < 1e-9); assert.ok(Math.abs(game.stat('haste') - 0.75 ** 2) < 1e-9);
+  let seen = 0; for (let i = 0; i < 80; i++) { game.pending = 1; run(0.02); const n = game.offer.filter(p => p.slot === 'boost').length; assert.ok(n <= 1); seen += n; assert.ok(!game.offer.some(p => p.id === 'heavy')); game.pending = 0; game.screen = 'play'; }
+  assert.ok(seen > 30 && seen < 75, `${seen} of 80`);
+  fresh(['lightfeet', 'lightfeet']); assert.equal(game.stat('maxHp'), T.maxHp - 2); assert.ok(game.hp <= T.maxHp - 2);
+});
 test('a pick can be skipped for a heart', () => {
   fresh(); game.hp = 1; game.pending = 1; run(0.05); game.skipPerk(); assert.equal(game.hp, 2); assert.equal(game.screen, 'play');
   game.hp = T.maxHp; const n = game.rerolls; game.pending = 1; run(0.05); game.skipPerk(); assert.equal(game.rerolls, n + 1);
@@ -269,8 +277,8 @@ test('Dig In recharges fast at a stand and slowly on the move', () => {
   const left = want => { fresh(['shoot', 'planted']); run(1.2, () => { game.enemies = []; }); game.input.want = want; run(0.1); game.dashCd = 5; run(1, () => { game.enemies = []; game.invuln = 1; }); game.input.want = null; return game.dashCd; };
   assert.ok(left(null) < 2.2); assert.ok(left('right') > 4.2);
 });
-test('Backstab: triple from behind, half from the front', () => {
-  fresh(['backstab']); const e = foe(2, 0, 99); e.dir = 'right'; game.weapons.hit(e, 1); assert.equal(e.hp, 96); e.dir = 'left'; game.weapons.hit(e, 1); assert.equal(e.hp, 95.5);
+test('Backstab: triple from behind, a quarter less from the front', () => {
+  fresh(['backstab']); const e = foe(2, 0, 99); e.dir = 'right'; game.weapons.hit(e, 1); assert.equal(e.hp, 96); assert.ok(e.slowT > 0); e.dir = 'left'; game.weapons.hit(e, 1); assert.equal(e.hp, 95.25);
 });
 test('Glass Cannon costs two hearts a hit; Never Stop runs on', () => {
   fresh(['glass']); foe(0, 0, 9); run(0.05); assert.equal(game.hp, T.maxHp - 2);

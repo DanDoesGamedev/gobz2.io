@@ -4,7 +4,7 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 1.9 | weekend + rebuild | solo | Vanilla JS + canvas + WebAudio | Pac-Man; old `gobz`, `gobz_2024`, Gobz 1 (itch, OGAM 2024); Drive "Gobz (Puckmazer) Design Document" |
+| live 2.0 | weekend + rebuild | solo | Vanilla JS + canvas + WebAudio | Pac-Man; old `gobz`, `gobz_2024`, Gobz 1 (itch, OGAM 2024); Drive "Gobz (Puckmazer) Design Document" |
 
 **Kill if:** two builds feel the same to play.
 
@@ -44,7 +44,9 @@ Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 per
 - **Movement abilities** (Dash, Leap, Hopper's hop, Wall Phase, Bounce) share one set of upgrades.
 
 ### Perk rules
-- **No plain number bumps.** Every passive has an upside and a price, and the price changes what you do (where you stand, when you move, what you fight), not just a number. Quick Learner is Sammy's own and the one exception.
+- **Boosts** (`slot: boost`): one line each, one big plus and one clear minus to a parallel stat (+75% damage, −25% recharge speed). Each can be taken twice. An offer has at most one unless nothing else is left (`boostChance`), so there is often a simple card to weigh against the twists.
+- **No small bumps.** If a boost cannot be felt on the next enemy it is too small.
+- **Every passive has an upside and a price**, and the price changes what you do (where you stand, when you move, what you fight), not just a number. Quick Learner is Sammy's own and the one exception.
 - **Opposites** (`excludes`, named on both rows): Thick Hide / Second Skin, Swarm / One Big Thing, Long Arm / In Your Face, Full Tilt / Dig In, Dig In / Never Stop, Kill Rush / Pip Charge, Magnet / Backstab, Quick Feet / Long Haul, Spread / Boom Shot.
 - **Your own perks can hurt you but never take your last heart** (Afterburner, Chain Reaction, Bloodthirst).
 - **Every body has at least two ways to change how it plays**: its own upgrades, or the movement upgrades.

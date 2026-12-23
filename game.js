@@ -471,7 +471,7 @@ function gainPip() {
   while (game.xp >= xpNeeded(game.level)) { game.xp -= xpNeeded(game.level); game.level++; game.pending++; }
 }
 
-const SLOT_LABEL = { body: 'BODY', weapon: 'WEAPON', move: 'MOVEMENT', passive: 'PASSIVE', fusion: 'FUSION' };
+const SLOT_LABEL = { body: 'BODY', weapon: 'WEAPON', move: 'MOVEMENT', passive: 'PASSIVE', boost: 'BOOST', fusion: 'FUSION' };
 const slotSize = slot => (slot === 'weapon' ? tunables.weaponSlots : 1);
 const rankOf = id => game.perks.filter(p => p.id === id).length;
 const owned = id => rankOf(id) > 0;
@@ -489,7 +489,7 @@ function perkState(p) {
   if (rankOf(p.id) >= (p.ranks || 1)) return isActive(p) ? 'owned' : 'offline';
   if (clash(p)) return 'blocked';
   if (p.requires) return isActive(p) ? 'open' : owned(p.id) ? 'offline' : 'locked';
-  if (p.slot === 'passive') return 'open';
+  if (p.slot === 'passive' || p.slot === 'boost') return 'open';
   return rootsOf(p.slot).length >= slotSize(p.slot) ? 'replace' : 'open';
 }
 const namesOf = ids => ids.map(id => perkById[id].name).join(', ');
@@ -520,11 +520,14 @@ function rollOffer() {
   if (Math.random() < tunables.fusionChance) take(p => p.fuse); // the payoff for owning both parts should not take all run to turn up
   if (!rootsOf('weapon').length) take(p => p.slot === 'weapon' && !p.requires); // always a way to arm yourself
   else take(p => p.requires); // always something that builds on what you have
+  if (Math.random() < tunables.boostChance) take(p => p.slot === 'boost'); // one plain, big stat card to weigh against the twists
+  pool.sort((a, b) => (a.slot === 'boost') - (b.slot === 'boost')); // a second one only when nothing else is left
   while (game.offer.length < cards && pool.length) take(p => perkState(p) !== 'replace' || !game.offer.some(q => perkState(q) === 'replace')) ?? (pool.every(p => perkState(p) === 'replace') && game.offer.push(pool.pop()));
   game.offer.sort(() => Math.random() - 0.5);
   renderOffer();
 }
 const rankTag = (p, next = 0) => (p.ranks ? ` <small class="rank">${'●'.repeat(Math.min(p.ranks, rankOf(p.id) + next))}${'○'.repeat(Math.max(0, p.ranks - rankOf(p.id) - next))}</small>` : '');
+const perkText = p => (p.slot === 'boost' ? p.text.replace(/\+[^,]+/, '<b class="plusnum">$&</b>').replace(/−.+/, '<b class="minusnum">$&</b>') : p.text);
 const shutsOut = p => { const ids = perkRows.filter(q => p.excludes?.includes(q.id) || q.excludes?.includes(p.id)).map(q => q.id); return ids.length ? `<small class="shuts">Shuts out ${namesOf(ids)}</small>` : ''; };
 // What a stat perk does for the weapons you hold right now
 function statLines(p) {
@@ -545,7 +548,7 @@ function renderOffer() {
     b.dataset.perk = p.id;
     const warn = replaceWarning(p);
     if (warn) b.classList.add('replace');
-    b.innerHTML = `<b>${p.icon} ${p.name}</b> <small class="slot ${p.slot}">${SLOT_LABEL[p.slot]}</small>${rankTag(p, 1)}${p.requires ? ` <small class="up">${p.fuse ? '' : 'for '}${namesOf(usable(p)).replace(', ', p.fuse ? ' + ' : ', ')}</small>` : ''}<br><small>${p.text}</small>${statLines(p)}${shutsOut(p)}${warn}`;
+    b.innerHTML = `<b>${p.icon} ${p.name}</b> <small class="slot ${p.slot}">${SLOT_LABEL[p.slot]}</small>${rankTag(p, 1)}${p.requires ? ` <small class="up">${p.fuse ? '' : 'for '}${namesOf(usable(p)).replace(', ', p.fuse ? ' + ' : ', ')}</small>` : ''}<br><small>${perkText(p)}</small>${statLines(p)}${shutsOut(p)}${warn}`;
     b.addEventListener('click', () => (rootsOf(p.slot).length > 1 && warn ? chooseSwap(p) : pickPerk(p)));
     return b;
   }));
@@ -584,7 +587,7 @@ function donePicking() {
   hudKey = ''; hud();
 }
 game.skipPerk = skipPerk; $('btnSkip').addEventListener('click', skipPerk);
-const perkView = createPerkView({ game, perkRows, perkById, rankOf, perkState, needs, statLines, shutsOut, statChips, slotLabel: SLOT_LABEL, weaponSlots: tunables.weaponSlots });
+const perkView = createPerkView({ game, perkRows, perkById, rankOf, perkState, needs, perkText, statLines, shutsOut, statChips, slotLabel: SLOT_LABEL, weaponSlots: tunables.weaponSlots });
 // Tree screen: every perk. Browse only; level-ups offer three.
 let treeFrom = null;
 function toggleTree() {
@@ -1159,7 +1162,7 @@ function openLibrary() {
     head('Mutators'),
     grid(...mutRows.map(m => card(seen.has('mut:' + m.id), glyph(m.icon || '✦', '#c084fc'), m.name, 'Random biome change', m.text))),
     head('Perks'),
-    grid(...libPerks.map(p => card(seen.has('perk:' + p.id), glyph(p.icon), p.name, p.requires ? 'Works with ' + namesOf(needs(p)) : p.slot[0].toUpperCase() + p.slot.slice(1) + (p.ranks ? ` · up to ${p.ranks} times` : ''), p.text))));
+    grid(...libPerks.map(p => card(seen.has('perk:' + p.id), glyph(p.icon), p.name, p.requires ? 'Works with ' + namesOf(needs(p)) : p.slot[0].toUpperCase() + p.slot.slice(1) + (p.ranks ? ` · up to ${p.ranks} times` : ''), perkText(p)))));
   $('libCount').textContent = `${[...seen].filter(known).length}/${libTotal()}`;
   $('library').hidden = false;
 }
