@@ -33,6 +33,7 @@ function plan(game, skill, threats) {
   const price = (x, y) => {
     let c = 1;
     if (game.power <= 0) for (const [tx, ty, r] of threats) { const d = Math.hypot(tx - x, ty - y); if (d < r) c += 14 * (1 - d / r) + 3; }
+    if (game.fires.some(f => f.x === x && f.y === y)) c += 40; // nobody walks back into their own fire on purpose
     const trap = w.trapAt(x, y); if (trap?.type === 'goo') c += 1;
     if (trap?.type === 'spikes') { const ph = (game.time + 0.15 * Math.hypot(x - sx, y - sy) + trap.phase) % T.spikeCycle; c += ph > T.spikeWarn - 0.2 ? 12 : 1; }
     return c;
@@ -84,7 +85,7 @@ function useWeapons(game) {
 
 function choosePerk(game, picks) { // fills its slots first and avoids throwing away what it has; `picks` players also favour upgrades that fit, others take anything
   const root = slot => game.perks.filter(p => p.slot === slot && !p.requires).length, full = p => !p.requires && (p.slot === 'weapon' && root('weapon') >= game.tunables.weaponSlots || p.slot === 'body' && root('body') >= 1);
-  const score = p => (full(p) ? -6 : 0) + (p.slot === 'weapon' && !p.requires ? (root('weapon') ? 2 : 6) : 0) + (picks ? (p.id === 'heart' ? 2 : 0) + (p.id === 'glass' ? -3 : 0) + (p.requires ? 1 : 0) + (p.stat ? 1 : 0) : 0) + Math.random() * 2;
+  const score = p => (full(p) ? -6 : 0) + (p.slot === 'weapon' && !p.requires ? (root('weapon') ? 2 : 6) : 0) + (picks ? (p.id === 'hide' ? 1 : 0) + (p.id === 'glass' ? -3 : 0) + (p.fuse ? 3 : 0) + (p.requires ? 1 : 0) + (p.stat ? 1 : 0) : 0) + Math.random() * 2;
   game.pickPerk([...game.offer].sort((a, b) => score(b) - score(a))[0]);
 }
 

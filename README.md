@@ -13,9 +13,9 @@ The 2024 itch.io jam game is [Gobz 1](https://dandoesathing.itch.io/gobz-ogam).
 | Move | Arrows / WASD | Round pad |
 | Shoot, Sword | Space / J | Round button |
 | Dash | Shift / K | » |
-| Blast | E / L | 🌀 |
+| Blast, Barrier | E / L | 🌀 🔰 |
 | Leap | Q / U | ⤴ |
-| Pick a perk | 1 / 2 / 3 | Tap it |
+| Pick a perk | 1 / 2 / 3 (0 skips) | Tap it |
 | Pause and see your build | Esc | ☰ |
 | All perks | T | 🌳 |
 
@@ -23,7 +23,8 @@ Other weapons work by themselves.
 
 ## Features
 
-- **Builds**: one body and two weapons, then upgrades that stack. Six shared stats (Damage, Haste, Size, Range, Extra, Crit) change **every** weapon
+- **Builds**: one body and two weapons, then upgrades that change how they work. Every passive has a price, and opposites shut each other out
+- **Fusions**: own the right two perks and a gold card can turn them into something new
 - **Two modes**: Endless, or Escape (find the portal at depth 16)
 - **Endless maze**: 7×7 chunks, repeatable with `?seed=`
 - **Four biomes**, each with its own enemies, traps, music and boss. Beating a boss heals you fully

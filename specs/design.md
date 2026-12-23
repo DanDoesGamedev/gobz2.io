@@ -4,14 +4,14 @@
 
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live 1.8 | weekend + rebuild | solo | Vanilla JS + canvas + WebAudio | Pac-Man; old `gobz`, `gobz_2024`, Gobz 1 (itch, OGAM 2024); Drive "Gobz (Puckmazer) Design Document" |
+| live 1.9 | weekend + rebuild | solo | Vanilla JS + canvas + WebAudio | Pac-Man; old `gobz`, `gobz_2024`, Gobz 1 (itch, OGAM 2024); Drive "Gobz (Puckmazer) Design Document" |
 
 **Kill if:** two builds feel the same to play.
 
 ## 1. Core loop
-Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 perks (reroll available) → go deeper (new biome, harder enemies) → die → score, best, seed.
+Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 perks (or reroll, or skip for a heart) → go deeper (new biome, harder enemies) → die → score, best, seed.
 
-- **Hook:** builds. Upgrades work with several weapons or bodies, so perks multiply each other (Nova Drift, action RPG roguelites).
+- **Hook:** builds. **The body decides how you play, weapons decide how you kill, passives bend both.** Upgrades work with several weapons or bodies, so perks multiply each other (Nova Drift, action RPG roguelites). Some runs are meant to be far stronger than others.
 - **Length:** 10 to 15 minutes for a decent run. Danger grows with depth and, slowly at first then steeply, with time, so a run always builds to a finish.
 - **Fail state:** lose all hearts. **Endless by design** (answer on #16); Escape mode adds a win: a portal at depth 16.
 
@@ -32,16 +32,37 @@ Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 per
 | `data/bosses.json` | a boss | `hp`, `speed`, `attacks` |
 | `data/stats.json` | a shared stat | what it means for each weapon |
 | `data/tips.json` | a first-run tip | `when`, `done`, `text`, `touch` |
-| `data/perks.json` | a perk | `slot`, `mods` (stat add/mul), `requires` (any one of), `ranks`, `stat` |
+| `data/perks.json` | a perk | `slot`, `mods` (stat add/mul), `requires` (any one of), `fuse` (one from every group), `excludes` (opposites), `stat` |
 | `data/characters.json` | a character | `start` perks, `unlock` goal (`depth`, `runs`, `kills`, `bosses`, `library`) |
 | `data/mutators.json` | a mutator | multipliers, `behaviour`, `dark`, `icon` |
 | `data/tunables.json` | feel constants | speeds, cooldowns, XP, light, enemy speed mul |
 
 ## 4. Rules
 - **Move**: hold a direction (or drag on touch). Release to stop. Facing is always one of four directions.
-- **Slots**: one body, two weapons. A third weapon asks which to drop; upgrades of what you drop go offline until something they work with is back. Passives are unlimited.
-- **Weapons**: Shoot, Sword, Dash and Blast have a button; Mines, Barrier, Lance, Shield, Minions and Chain Ball work by themselves. All in `js/weapons.js`.
+- **Slots**: one body, two weapons. A third weapon asks which to drop; upgrades of what you drop go offline until something they work with is back. Passives are unlimited, but opposites shut each other out.
+- **Weapons**: Shoot, Sword, Dash, Blast and Barrier have a button; Mines, Lance, Shield, Minions and Chain Ball work by themselves. All in `js/weapons.js`.
 - **Movement abilities** (Dash, Leap, Hopper's hop, Wall Phase, Bounce) share one set of upgrades.
+
+### Perk rules
+- **No plain number bumps.** Every passive has an upside and a price, and the price changes what you do (where you stand, when you move, what you fight), not just a number. Quick Learner is Sammy's own and the one exception.
+- **Opposites** (`excludes`, named on both rows): Thick Hide / Second Skin, Swarm / One Big Thing, Long Arm / In Your Face, Full Tilt / Dig In, Dig In / Never Stop, Kill Rush / Pip Charge, Magnet / Backstab, Quick Feet / Long Haul, Spread / Boom Shot.
+- **Your own perks can hurt you but never take your last heart** (Afterburner, Chain Reaction, Bloodthirst).
+- **Every body has at least two ways to change how it plays**: its own upgrades, or the movement upgrades.
+- **Fusions** (`slot: fusion`): offered only when you own a perk from each group; `fusionChance` keeps a card free for one. Each turns two parts into something new and takes something away.
+- **Skip**: heals a heart, or gives a reroll at full health.
+
+| Weapon | What it is for |
+|---|---|
+| Shoot | aimed, one target at range; forks into Spread (wide, short) or Boom Shot (area, slow) |
+| Sword | aimed, close arc |
+| Blast | panic button: everything round you |
+| Barrier | a dome you place: hold ground, safe inside |
+| Shield | no damage by itself: shoves what you face, walls do the hurting |
+| Lance | charge: damage follows speed |
+| Mines | trail behind you |
+| Minions | hunt for you |
+| Chain Ball | steady ring at arm's length |
+| Dash | move through enemies |
 
 ### Shared stats
 | Stat | Effect |
@@ -49,13 +70,14 @@ Move through the endless maze → eat pips (XP) → level up → pick 1 of 3 per
 | Damage | every hit |
 | Haste | cooldowns, timers, swing and spin speed |
 | Size | blast, mine, blade and ball size |
-| Range | reach, shot life, chain length; pushes Blast and Barrier out ahead of you |
-| Extra | one more shot, mine, swing, minion, ball or charge |
+| Range | reach, shot life, chain length; widens Blast, throws the Barrier ahead of you, shoves further |
+| Extra | one more shot, mine, blade, minion, ball, shield or charge |
 | Crit | chance of triple damage |
 
 What each does per weapon is in `data/stats.json` and shown on the perk card.
 
-- Pip = 10 score and 1 XP; level n needs `10 + 6(n-1)` XP. Rerolls: 3, +1 per 100 pips. A heart appears every 40 pips.
+- Pip = 10 score and 1 XP; level n needs `10 + 6(n-1)` XP. Rerolls: 3, +1 per 100 pips. A heart appears every 30 pips. You start with 4 hearts.
+- **Threat** = depth + `threatGrowth` × minutes². Enemy and boss health both grow by `enemyHpPerRing` for each point.
 - **Contact**: costs a heart (1.5s invulnerable) unless dashing. Every special attack warns first.
 - **Light**: the maze is dim; you, enemies (a little) and modified enemies (more) light it. Biomes other than yours are muted and light up as you enter.
 - **Library**: cards for enemies, bodies, mutators and perks; an enemy unlocks after 1s on screen.

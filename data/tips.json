@@ -4,6 +4,7 @@
   { "id": "pips", "when": "start", "done": "level", "text": "Pips fill the bar at the top. A full bar is a level, and a level is a perk.", "seconds": 7 },
   { "id": "button", "when": "button", "done": "attacked", "text": "Press Space to attack the way you face.", "touch": "Tap the round button to attack the way you face." },
   { "id": "dash", "when": "dash", "done": "dashed", "text": "Press Shift to dash through enemies.", "touch": "Tap » to dash through enemies." },
+  { "id": "area", "when": "area", "done": "areaUsed", "text": "Press E for your area power.", "touch": "Tap the smaller round button for your area power." },
   { "id": "auto", "when": "auto", "text": "Your weapon works by itself. Keep moving and let it hit things.", "seconds": 6 },
   { "id": "heart", "when": "hurt", "done": "healed", "text": "Hurt? The arrow at the edge of the screen points to a heart.", "seconds": 7 },
   { "id": "build", "when": "perks", "text": "Press Esc to pause and see your build.", "touch": "Tap ☰ to pause and see your build.", "seconds": 7 },
