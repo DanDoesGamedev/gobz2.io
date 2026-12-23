@@ -713,12 +713,19 @@ function update(dt) {
   if (game.hopping && game.jumpT <= 0) { game.hopping = false; moveEnd(actorPos(player)); }
   if (game.bounceStacks > 0 && (game.bounceT -= dt) <= 0) { game.bounceStacks--; game.bounceT = 0.6; } // the boost fades
   if (player.pause) { game.pauseT -= dt; if (game.pauseT <= 0) player.pause = false; }
-  if (!player.pause) advance(player, speed * dt, chooser, p => {
+  // Sprinter: a turn means stopping first, then waiting stickyTurnDelay before the new direction
+  const turnChooser = stat('sticky') > 0 ? a => {
+    const d = chooser(a);
+    if (d && d !== a.dir && a.moving && !game.turnReady) { player.pause = true; game.pauseT = tunables.stickyTurnDelay / stat('moveHaste'); game.turnReady = true; return null; }
+    if (d && d !== a.dir) game.turnReady = false;
+    return d;
+  } : chooser;
+  if (!player.pause) advance(player, speed * dt, turnChooser, p => {
     game.tileCount++;
     if (game.bounceLeft > 0 && --game.bounceLeft === 0) moveEnd(p);
     if (game.phasing && !world.isWall(p.x, p.y)) { game.phasing = false; moveEnd(p); burst(p.x, p.y, '#c4b5fd', 12); }
     if (game.leapLeft > 0 && --game.leapLeft === 0) moveEnd(p);
-    if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; game.pauseT = tunables.sprintStopTime / stat('moveHaste'); } // Sprinter stops every 4th tile
+    if (stat('sprintPause') > 0 && game.tileCount % tunables.sprintEvery === 0) { p.pause = true; p.moving = false; game.pauseT = tunables.sprintStopTime / stat('moveHaste'); } // Sprinter stops every 4th tile
     if (world.isSecret(p.x, p.y) && !game.secretsFound.has(p.x + ',' + p.y)) { game.secretsFound.add(p.x + ',' + p.y); toast('Secret passage!'); audio.sfx('pickup'); }
     if (world.takePip(p.x, p.y)) gainPip();
     const ring = world.ringAtTile(p.x, p.y);

@@ -30,7 +30,7 @@
   "id": "sprinter",
   "icon": "🐆",
   "name": "Sprinter",
-  "text": "Double speed, but you stop 0.3s every 4th tile and cannot reverse mid-tile",
+  "text": "Double speed, but you stop 0.3s every 4th tile, and every turn means stopping first and waiting 0.25s",
   "slot": "body",
   "mods": {
    "playerSpeed": {
