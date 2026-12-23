@@ -3,7 +3,7 @@
   "tag": "Pac-Man roguelike · browser",
   "detail": "Eat, level up, build a monster: 10 weapons, 10 bodies and stacking perks in an endless goblin maze. 10-15 minute runs.",
   "status": "live",
-  "version": "1.8",
+  "version": "1.9",
   "order": 100,
   "shots": {
     "steps": [
