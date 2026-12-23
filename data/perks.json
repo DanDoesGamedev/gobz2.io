@@ -930,6 +930,41 @@
    "haste": {
     "mul": 0.75
    }
+  },
+  "excludes": [
+   "quickhands"
+  ]
+ },
+ {
+  "id": "crusher",
+  "icon": "🪓",
+  "name": "Crusher",
+  "text": "Your hits throw enemies back, and hitting a wall hurts them again",
+  "slot": "branch",
+  "requires": "heavy",
+  "excludes": [
+   "executioner"
+  ],
+  "mods": {
+   "knock": {
+    "add": 3
+   }
+  }
+ },
+ {
+  "id": "executioner",
+  "icon": "⚰️",
+  "name": "Executioner",
+  "text": "A hit that leaves an enemy at half health or less kills it (not bosses)",
+  "slot": "branch",
+  "requires": "heavy",
+  "excludes": [
+   "crusher"
+  ],
+  "mods": {
+   "execute": {
+    "add": 0.5
+   }
   }
  },
  {
@@ -947,7 +982,42 @@
     "mul": 0.75
    }
   },
-  "stat": "haste"
+  "stat": "haste",
+  "excludes": [
+   "heavy"
+  ]
+ },
+ {
+  "id": "frenzy",
+  "icon": "⏩",
+  "name": "Frenzy",
+  "text": "Each hit makes everything recharge 10% faster, up to 60%. Stop hitting for 2s and it is gone",
+  "slot": "branch",
+  "requires": "quickhands",
+  "excludes": [
+   "drumbeat"
+  ],
+  "mods": {
+   "frenzy": {
+    "add": 0.1
+   }
+  }
+ },
+ {
+  "id": "drumbeat",
+  "icon": "🥁",
+  "name": "Drumbeat",
+  "text": "Every fifth hit does four times the damage",
+  "slot": "branch",
+  "requires": "quickhands",
+  "excludes": [
+   "frenzy"
+  ],
+  "mods": {
+   "beat": {
+    "add": 5
+   }
+  }
  },
  {
   "id": "bigstuff",
@@ -964,7 +1034,42 @@
     "mul": 0.85
    }
   },
-  "stat": "area"
+  "stat": "area",
+  "excludes": [
+   "farreach"
+  ]
+ },
+ {
+  "id": "steamroller",
+  "icon": "🚜",
+  "name": "Steamroller",
+  "text": "The next enemy to touch you is flattened instead of hurting you. Ready again after 5s (bosses only miss)",
+  "slot": "branch",
+  "requires": "bigstuff",
+  "excludes": [
+   "shrapnel"
+  ],
+  "mods": {
+   "steamroll": {
+    "add": 5
+   }
+  }
+ },
+ {
+  "id": "shrapnel",
+  "icon": "💥",
+  "name": "Shrapnel",
+  "text": "Enemies you kill burst into 4 shards that hurt others",
+  "slot": "branch",
+  "requires": "bigstuff",
+  "excludes": [
+   "steamroller"
+  ],
+  "mods": {
+   "shrapnel": {
+    "add": 4
+   }
+  }
  },
  {
   "id": "farreach",
@@ -981,7 +1086,42 @@
     "mul": 0.85
    }
   },
-  "stat": "range"
+  "stat": "range",
+  "excludes": [
+   "bigstuff"
+  ]
+ },
+ {
+  "id": "sniper",
+  "icon": "🔎",
+  "name": "Sniper",
+  "text": "Double damage from 3 tiles away or more",
+  "slot": "branch",
+  "requires": "farreach",
+  "excludes": [
+   "pin"
+  ],
+  "mods": {
+   "sniper": {
+    "add": 3
+   }
+  }
+ },
+ {
+  "id": "pin",
+  "icon": "🧊",
+  "name": "Pin Down",
+  "text": "Hits from 2 tiles away or more stop enemies dead for a second (bosses only slow)",
+  "slot": "branch",
+  "requires": "farreach",
+  "excludes": [
+   "sniper"
+  ],
+  "mods": {
+   "pin": {
+    "add": 1
+   }
+  }
  },
  {
   "id": "sharp",
@@ -996,6 +1136,41 @@
    },
    "power": {
     "mul": 0.8
+   }
+  },
+  "excludes": [
+   "onemore"
+  ]
+ },
+ {
+  "id": "ricochet",
+  "icon": "🎱",
+  "name": "Ricochet",
+  "text": "Triple hits bounce to the nearest enemy for the same damage",
+  "slot": "branch",
+  "requires": "sharp",
+  "excludes": [
+   "luckyblood"
+  ],
+  "mods": {
+   "ricochet": {
+    "add": 4
+   }
+  }
+ },
+ {
+  "id": "luckyblood",
+  "icon": "🍀",
+  "name": "Lucky Blood",
+  "text": "Every 12 triple hits heal a heart",
+  "slot": "branch",
+  "requires": "sharp",
+  "excludes": [
+   "ricochet"
+  ],
+  "mods": {
+   "critHeal": {
+    "add": 12
    }
   }
  },
@@ -1014,7 +1189,42 @@
     "mul": 0.75
    }
   },
-  "stat": "count"
+  "stat": "count",
+  "excludes": [
+   "sharp"
+  ]
+ },
+ {
+  "id": "snowball",
+  "icon": "⛄",
+  "name": "Snowball",
+  "text": "Each kill gives +1 more of everything for 4s, up to +3",
+  "slot": "branch",
+  "requires": "onemore",
+  "excludes": [
+   "gangup"
+  ],
+  "mods": {
+   "snowball": {
+    "add": 3
+   }
+  }
+ },
+ {
+  "id": "gangup",
+  "icon": "🐺",
+  "name": "Gang Up",
+  "text": "Every hit on the same enemy does 30% more than the last, up to 150%",
+  "slot": "branch",
+  "requires": "onemore",
+  "excludes": [
+   "snowball"
+  ],
+  "mods": {
+   "gang": {
+    "add": 0.3
+   }
+  }
  },
  {
   "id": "lightfeet",
@@ -1029,6 +1239,41 @@
    },
    "maxHp": {
     "add": -1
+   }
+  },
+  "excludes": [
+   "tough"
+  ]
+ },
+ {
+  "id": "hitrun",
+  "icon": "💨",
+  "name": "Hit and Run",
+  "text": "Every kill makes you 40% faster for 2s",
+  "slot": "branch",
+  "requires": "lightfeet",
+  "excludes": [
+   "sidestep"
+  ],
+  "mods": {
+   "killSpeed": {
+    "add": 0.4
+   }
+  }
+ },
+ {
+  "id": "sidestep",
+  "icon": "🩰",
+  "name": "Sidestep",
+  "text": "While you are moving, one hit in three misses you",
+  "slot": "branch",
+  "requires": "lightfeet",
+  "excludes": [
+   "hitrun"
+  ],
+  "mods": {
+   "sidestep": {
+    "add": 0.34
    }
   }
  },
@@ -1045,6 +1290,41 @@
    },
    "playerSpeed": {
     "mul": 0.85
+   }
+  },
+  "excludes": [
+   "lightfeet"
+  ]
+ },
+ {
+  "id": "juggernaut",
+  "icon": "🦍",
+  "name": "Juggernaut",
+  "text": "Whatever takes a heart from you dies for it (not bosses)",
+  "slot": "branch",
+  "requires": "tough",
+  "excludes": [
+   "secondwind"
+  ],
+  "mods": {
+   "juggernaut": {
+    "add": 1
+   }
+  }
+ },
+ {
+  "id": "secondwind",
+  "icon": "🪽",
+  "name": "Second Wind",
+  "text": "A hit that would kill you leaves you on 1 heart. Ready again each level",
+  "slot": "branch",
+  "requires": "tough",
+  "excludes": [
+   "juggernaut"
+  ],
+  "mods": {
+   "secondWind": {
+    "add": 1
    }
   }
  },

@@ -216,5 +216,14 @@
   "skipHeal": 1,
   "fusionChance": 0.6,
   "boostChance": 0.65,
+  "forkChance": 0.6,
+  "frenzyMax": 6,
+  "frenzyTime": 2,
+  "beatMul": 4,
+  "shardDamage": 1,
+  "gangMax": 1.5,
+  "snowTime": 4,
+  "rushTime": 2,
+  "pinFrom": 2,
   "projectTiles": 2
 }

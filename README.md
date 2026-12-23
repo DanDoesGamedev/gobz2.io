@@ -24,7 +24,7 @@ Other weapons work by themselves.
 ## Features
 
 - **Builds**: one body and two weapons, then upgrades that change how they work. Every passive has a price, and opposites shut each other out
-- **Boosts**: big plain numbers with a price, such as +75% damage for −25% recharge speed
+- **Boosts**: big plain numbers with a price. Each locks out its opposite and opens two branches, and you keep one
 - **Fusions**: own the right two perks and a gold card can turn them into something new
 - **Two modes**: Endless, or Escape (find the portal at depth 16)
 - **Endless maze**: 7×7 chunks, repeatable with `?seed=`

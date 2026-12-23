@@ -251,9 +251,59 @@ test('boosts: one big plus and one clear minus, they stack twice, and never crow
   const rows = Object.values(game.perkById).filter(p => p.slot === 'boost'); assert.ok(rows.length >= 8);
   for (const p of rows) assert.match(p.text, /^\+[^,]+, −[^,]+$/, p.id);
   fresh(['shoot', 'heavy', 'heavy']); assert.ok(Math.abs(game.stat('power') - 1.75 ** 2) < 1e-9); assert.ok(Math.abs(game.stat('haste') - 0.75 ** 2) < 1e-9);
+  fresh(['shoot', 'heavy', 'heavy', 'crusher']);
   let seen = 0; for (let i = 0; i < 80; i++) { game.pending = 1; run(0.02); const n = game.offer.filter(p => p.slot === 'boost').length; assert.ok(n <= 1); seen += n; assert.ok(!game.offer.some(p => p.id === 'heavy')); game.pending = 0; game.screen = 'play'; }
   assert.ok(seen > 30 && seen < 75, `${seen} of 80`);
   fresh(['lightfeet', 'lightfeet']); assert.equal(game.stat('maxHp'), T.maxHp - 2); assert.ok(game.hp <= T.maxHp - 2);
+});
+test('boosts lock their opposite, and each opens two branches that lock each other', () => {
+  const all = Object.values(game.perkById), offers = perks => { fresh(perks); const out = []; for (let i = 0; i < 60; i++) { game.pending = 1; run(0.02); out.push(game.offer.map(p => p.id)); game.pending = 0; game.screen = 'play'; } return out; };
+  for (const p of all.filter(q => q.slot === 'boost')) {
+    assert.equal(p.excludes?.length, 1, p.id); const two = all.filter(q => q.slot === 'branch' && q.requires === p.id); assert.equal(two.length, 2, p.id); assert.deepEqual(two[0].excludes, [two[1].id]);
+    const open = offers(['shoot', p.id]); assert.ok(!open.flat().includes(p.excludes[0]), p.excludes[0] + ' is locked');
+    assert.ok(open.some(o => o.includes(two[0].id))); for (const o of open) assert.equal(o.includes(two[0].id), o.includes(two[1].id), 'branches come as a pair');
+    assert.ok(!offers(['shoot', p.id, two[0].id]).flat().includes(two[1].id), two[1].id + ' is locked');
+  }
+  assert.ok(!offers(['shoot']).flat().some(id => game.perkById[id].slot === 'branch'));
+});
+test('the pick screen says what a perk locks and opens', () => {
+  const card = (perks, id) => { fresh(perks); return game.cardHtml(game.perkById[id]); };
+  assert.match(card([], 'heavy'), /Locks out Quick Hands/); assert.match(card([], 'heavy'), /Then pick one: .*Crusher or .*Executioner/);
+  assert.match(card(['heavy'], 'crusher'), /Locks out Executioner/); assert.match(card(['heavy'], 'quickhands'), /Locked out: you took Heavy Hands/); assert.match(card(['heavy'], 'frenzy'), /Locked out: you took Heavy Hands/);
+});
+test('Heavy Hands: Crusher throws enemies back, Executioner finishes the weak', () => {
+  fresh(['heavy', 'crusher']); const e = foe(1, 0, 99), x = e.x; game.weapons.hit(e, 1); run(0.4, () => { game.spawnT = 99; }); assert.ok(e.x > x || e.hp < 97);
+  fresh(['heavy', 'executioner']); const f = foe(2, 0, 4), g = foe(3, 0, 20); game.weapons.hit(f, 1.2); assert.ok(!game.enemies.includes(f)); game.weapons.hit(g, 1); assert.ok(game.enemies.includes(g));
+});
+test('Quick Hands: Frenzy speeds up and fades, Drumbeat hits hard every fifth time', () => {
+  fresh(['shoot', 'quickhands', 'frenzy']); const e = foe(4, 0, 1e4), base = game.weapons.now.haste(); for (let i = 0; i < 9; i++) game.weapons.hit(e, 1); assert.ok(Math.abs(game.weapons.now.haste() / base - 1.6) < 1e-6);
+  run(2.2, () => { game.enemies = []; }); assert.equal(game.weapons.now.haste(), base);
+  fresh(['quickhands', 'drumbeat']); const f = foe(4, 0, 1e4), d = []; for (let i = 0; i < 5; i++) { const h = f.hp; game.weapons.hit(f, 1); d.push(h - f.hp); } assert.ok(Math.abs(d[4] / d[0] - T.beatMul) < 1e-6);
+});
+test('Big Stuff: Steamroller flattens what touches you, Shrapnel bursts from kills', () => {
+  fresh(['bigstuff', 'steamroller']); const e = foe(0, 0, 50); run(0.05); assert.ok(!game.enemies.includes(e)); assert.equal(game.hp, T.maxHp); run(0.5, () => { game.enemies = []; }); foe(0, 0, 50); run(0.05); assert.equal(game.hp, T.maxHp - 1, 'only every 5s');
+  fresh(['bigstuff', 'shrapnel']); game.damage(foe(3, 0, 1), 9); assert.equal(game.shots.length, 4);
+});
+test('Far Reach: Sniper likes distance, Pin Down stops far enemies', () => {
+  fresh(['farreach', 'sniper']); const dmg = d => { const e = foe(d, 0, 99); game.weapons.hit(e, 1); return 99 - e.hp; }; assert.ok(Math.abs(dmg(4) - 2) < 1e-9); assert.ok(Math.abs(dmg(1) - 1) < 1e-9);
+  fresh(['farreach', 'pin']); const e = meet('skull', 3, 0, { hp: 99 }); game.weapons.hit(e, 1); run(0.05); assert.equal(e.curSp, 0); run(1.1, () => { game.invuln = 1; }); assert.ok(e.curSp > 0);
+});
+test('Sharp Eye: Ricochet jumps on, Lucky Blood heals', () => {
+  const crits = f => { const c = T.crit; T.crit = 9; try { f(); } finally { T.crit = c; } };
+  crits(() => { fresh(['sharp', 'ricochet']); const a = foe(3, 0, 99), b = foe(4, 0, 99); game.weapons.hit(a, 1); run(0.15); assert.ok(b.hp < 99); });
+  crits(() => { fresh(['sharp', 'luckyblood']); game.hp = 1; const a = foe(4, 0, 1e5); for (let i = 0; i < 12; i++) game.weapons.hit(a, 1); assert.equal(game.hp, 2); });
+});
+test('One More: Snowball grows with kills and melts, Gang Up builds on one enemy', () => {
+  fresh(['shoot', 'onemore', 'snowball']); const n = game.weapons.extra(); for (let i = 0; i < 5; i++) game.damage(foe(4, 0, 1), 9); assert.equal(game.weapons.extra(), n + 3); run(T.snowTime + 0.2, () => { game.enemies = []; }); assert.equal(game.weapons.extra(), n);
+  fresh(['onemore', 'gangup']); const e = foe(3, 0, 1e4), d = []; for (let i = 0; i < 9; i++) { const h = e.hp; game.weapons.hit(e, 1); d.push(h - e.hp); } assert.ok(Math.abs(d[1] / d[0] - 1.3) < 1e-6); assert.ok(Math.abs(d[8] / d[0] - 2.5) < 1e-6);
+});
+test('Light Feet: Hit and Run speeds you up after a kill, Sidestep makes some hits miss', () => {
+  const pace = kill => { fresh(['lightfeet', 'hitrun']); if (kill) game.damage(foe(4, 0, 1), 9); game.input.want = 'right'; run(0.1); game.input.want = null; return game.curSpeed; }; assert.ok(Math.abs(pace(true) / pace(false) - 1.4) < 0.01);
+  const hurt = perks => { let n = 0; for (let i = 0; i < 90; i++) { fresh(perks, i + 1); game.input.want = 'right'; run(0.01); foe(0, 0, 99); const h = game.hp; run(0.03); n += game.hp < h; } game.input.want = null; return n; }; const a = hurt(['lightfeet']), b = hurt(['lightfeet', 'sidestep']); assert.ok(a === 90 && b > 40 && b < 78, `${a} vs ${b}`);
+});
+test('Tough: Juggernaut kills what hurt you, Second Wind saves you once a level', () => {
+  fresh(['tough', 'juggernaut']); const e = foe(0, 0, 50); run(0.1); assert.equal(game.hp, T.maxHp + 1); assert.ok(!game.enemies.includes(e));
+  fresh(['tough', 'secondwind']); game.hp = 1; foe(0, 0, 50); run(0.05); assert.equal(game.hp, 1); assert.equal(game.screen, 'play'); game.enemies = []; game.invuln = 0; foe(0, 0, 50); run(0.05); assert.equal(game.screen, 'over');
 });
 test('a pick can be skipped for a heart', () => {
   fresh(); game.hp = 1; game.pending = 1; run(0.05); game.skipPerk(); assert.equal(game.hp, 2); assert.equal(game.screen, 'play');
